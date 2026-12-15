@@ -1,0 +1,3787 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>出番タイムテーブル作成ツール（共有用）</title>
+<style>
+:root {
+  --bg: #edf1ed;
+  --surface: #ffffff;
+  --surface-2: #f5f7f4;
+  --surface-3: #e6ece7;
+  --ink: #18211c;
+  --muted: #5f6d64;
+  --line: #ccd6ce;
+  --accent: #d8491f;
+  --accent-ink: #ffffff;
+  --accent-soft: #fde9e2;
+  --teal: #087568;
+  --teal-soft: #dff3ee;
+  --warn: #9a5700;
+  --warn-soft: #fff0d2;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --shadow: 0 14px 34px rgba(24, 33, 28, 0.09);
+  --radius: 18px;
+  --toc-offset: 88px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111713;
+    --surface: #1b241e;
+    --surface-2: #222d26;
+    --surface-3: #2a372e;
+    --ink: #eef4ef;
+    --muted: #aebbb2;
+    --line: #3a4940;
+    --accent: #ff6b3d;
+    --accent-ink: #1c100b;
+    --accent-soft: #42231a;
+    --teal: #43c6b4;
+    --teal-soft: #173d37;
+    --warn: #ffc65c;
+    --warn-soft: #42320f;
+    --danger: #ff8a7a;
+    --danger-soft: #47211d;
+    --shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+  line-height: 1.6;
+}
+button, input, select, textarea { font: inherit; min-width: 0; }
+button, select, input:not([type="checkbox"]) { min-height: 2.5rem; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--teal) 55%, transparent);
+  outline-offset: 2px;
+}
+.app { width: min(1280px, 100%); margin: 0 auto; padding: 28px clamp(14px, 3vw, 34px) 48px; }
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 22px;
+  align-items: end;
+  padding: 8px 2px 22px;
+  border-bottom: 3px solid var(--ink);
+}
+.demo-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 2px 11px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+h1 {
+  margin: 10px 0 6px;
+  font-size: clamp(1.9rem, 5vw, 3.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.hero p { margin: 0; max-width: 46rem; color: var(--muted); font-size: clamp(0.95rem, 2vw, 1.05rem); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 9px; justify-content: flex-end; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 2.75rem;
+  padding: 8px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.92rem;
+  text-decoration: none;
+  text-align: center;
+}
+.btn:hover { background: var(--surface-3); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.teal { background: var(--teal); border-color: var(--teal); color: #fff; }
+@media (prefers-color-scheme: dark) { .btn.teal { color: #0d1f1b; } }
+.btn.line { background: #06c755; border-color: #06c755; color: #fff; }
+.btn.small { min-height: 2.5rem; padding: 5px 12px; font-size: 0.85rem; }
+.btn.ghost-danger { color: var(--danger); border-color: var(--line); }
+.btn.confirming { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: 20px 0 24px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--line);
+}
+.stat { background: var(--surface); padding: 13px 16px; }
+.stat .num { display: block; font-size: 1.45rem; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat .lbl { color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.stat.alert .num { color: var(--danger); }
+
+.layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(340px, 5fr); gap: 22px; align-items: start; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
+.stack > * { min-width: 0; }
+.card {
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: clamp(16px, 2.6vw, 24px);
+}
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.card-head h2 { margin: 0; font-size: 1.18rem; line-height: 1.35; }
+.card-head .note { color: var(--muted); font-size: 0.83rem; }
+.step-no {
+  display: inline-grid; place-items: center;
+  width: 1.7rem; height: 1.7rem; margin-right: 8px;
+  border-radius: 50%; background: var(--ink); color: var(--bg);
+  font-size: 0.85rem; font-weight: 900; vertical-align: 0.28em;
+}
+
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.field { display: grid; gap: 5px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field label, .field-label { font-size: 0.82rem; font-weight: 800; color: var(--muted); }
+.field input, .field select, .field textarea,
+.act-title, .act-min, .act-note, .member-input, .bulk-input, .plain-input {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: var(--ink);
+  padding: 8px 11px;
+}
+.field textarea, .bulk-input { min-height: 5.2rem; resize: vertical; }
+.unit-wrap { position: relative; }
+.unit-wrap input { padding-right: 3rem; }
+.unit-wrap span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.85rem; pointer-events: none; }
+
+.inline-form { display: flex; gap: 9px; }
+.inline-form input { flex: 1; min-width: 0; }
+.bulk { margin-top: 13px; border-top: 1px dashed var(--line); padding-top: 11px; }
+.bulk-title { margin: 0 0 7px; font-weight: 800; font-size: 0.9rem; }
+.bulk .btn { margin-top: 9px; }
+.hint { color: var(--muted); font-size: 0.84rem; margin: 10px 0 0; }
+
+/* コミュニティ */
+.community-card { margin-bottom: 22px; }
+.community-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.community-tab {
+  min-height: 2.75rem; padding: 6px 16px;
+  border: 1.5px solid var(--line); border-radius: 999px;
+  background: var(--surface-2); color: var(--muted);
+  font-weight: 800; font-size: 0.95rem;
+}
+.community-tab.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.community-tab .count { font-size: 0.78rem; font-weight: 700; opacity: 0.75; margin-left: 6px; }
+.community-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.community-tools .plain-input { flex: 1 1 180px; width: auto; min-width: 0; }
+.save-tools {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin-top: 14px; padding-top: 13px; border-top: 1px dashed var(--line);
+}
+.save-tools .hint { margin: 0; flex: 1 1 260px; }
+
+.member-chips, .role-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.member-chip, .role-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 2.5rem; padding: 4px 6px 4px 13px;
+  background: var(--surface-3); border-radius: 999px; font-weight: 800; font-size: 0.92rem;
+}
+.role-chip { background: var(--accent-soft); }
+.role-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 14px; }
+.role-row {
+  display: flex; flex-wrap: wrap; gap: 9px; align-items: center;
+  background: var(--accent-soft); border-radius: 13px; padding: 8px 10px 8px 15px;
+}
+.role-row .role-name { font-weight: 900; flex: 1 1 90px; min-width: 0; overflow-wrap: anywhere; }
+.role-row label { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 800; color: var(--muted); }
+.role-row select, .role-form select {
+  border: 1.5px solid var(--line); border-radius: 11px;
+  background: var(--surface); color: var(--ink); padding: 6px 9px; font-weight: 800;
+}
+.role-row .icon-btn { width: 2.3rem; height: 2.3rem; }
+.role-form { flex-wrap: wrap; }
+.role-form input { flex: 1 1 170px; }
+.role-form select { flex: none; }
+.count-badge {
+  display: inline-block; margin: 0 6px; padding: 0 10px;
+  border-radius: 999px; background: var(--teal); color: #fff;
+  font-size: 0.82rem; font-weight: 900; font-variant-numeric: tabular-nums; vertical-align: 0.08em;
+}
+@media (prefers-color-scheme: dark) { .count-badge { color: #0d1f1b; } }
+.count-badge.crew { background: var(--accent-soft); color: var(--ink); }
+.member-chip button, .role-chip button {
+  width: 2rem; height: 2rem; min-height: 2rem;
+  border: none; border-radius: 50%;
+  background: var(--surface); color: var(--muted);
+  font-size: 1rem; line-height: 1;
+}
+.empty { color: var(--muted); font-size: 0.9rem; padding: 10px 0 2px; }
+
+/* 休憩 */
+.break-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 10px; }
+.break-row {
+  min-width: 0; max-width: 100%;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  background: var(--warn-soft); border-radius: 12px; padding: 9px 11px;
+  font-size: 0.88rem; font-weight: 700;
+}
+.break-row input[type="number"] {
+  width: 4.6rem; border: 1.5px solid var(--line); border-radius: 9px;
+  background: var(--surface); color: var(--ink); padding: 5px 8px; text-align: right;
+}
+.break-row input[type="text"] {
+  flex: 1 1 110px; min-width: 0; border: 1.5px solid var(--line); border-radius: 9px;
+  background: var(--surface); color: var(--ink); padding: 5px 9px;
+}
+.break-row .icon-btn { width: 2.3rem; height: 2.3rem; }
+
+.act-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.act-card { border: 1.5px solid var(--line); border-radius: 14px; padding: 15px; background: var(--surface-2); }
+.act-top { display: flex; gap: 9px; align-items: center; }
+.act-index {
+  flex: none; display: grid; place-items: center;
+  width: 2.3rem; height: 2.3rem; border-radius: 10px;
+  background: var(--ink); color: var(--bg); font-weight: 900; font-variant-numeric: tabular-nums;
+}
+.act-title { flex: 1; min-width: 0; font-weight: 800; background: var(--surface); }
+.icon-btn {
+  flex: none; width: 2.5rem; height: 2.5rem; padding: 0;
+  border: 1.5px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font-size: 1rem;
+}
+.icon-btn:hover { background: var(--surface-3); }
+.icon-btn.danger { color: var(--danger); }
+.act-meta { display: flex; align-items: center; gap: 9px; margin: 12px 0 4px; flex-wrap: wrap; }
+.act-meta .dur { display: flex; align-items: center; gap: 7px; font-size: 0.85rem; font-weight: 800; color: var(--muted); }
+.act-min { width: 5.2rem; text-align: right; background: var(--surface); }
+.act-note { background: var(--surface); margin-top: 11px; font-size: 0.9rem; }
+.perf-label { font-size: 0.82rem; font-weight: 800; color: var(--muted); margin: 10px 0 7px; }
+.perf-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.perf-chip {
+  min-height: 2.5rem; padding: 5px 13px;
+  border: 1.5px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--muted); font-weight: 700; font-size: 0.88rem;
+}
+.perf-chip.on { background: var(--teal); border-color: var(--teal); color: #fff; }
+@media (prefers-color-scheme: dark) { .perf-chip.on { color: #0d1f1b; } }
+.genre-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.genre-other { width: 100%; border: 1.5px solid var(--line); border-radius: 11px; background: var(--surface); color: var(--ink); padding: 8px 11px; margin-top: 8px; font-size: .9rem; }
+.badge.genre { background: var(--accent-soft); margin-left: 6px; vertical-align: 1px; }
+.crew-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(118px, 100%), 1fr)); gap: 9px; margin-top: 13px; }
+.crew-field { display: grid; gap: 4px; }
+.crew-field label { font-size: 0.78rem; font-weight: 800; color: var(--muted); }
+.crew-field select {
+  width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--ink); padding: 6px 8px;
+}
+
+.result-card {
+  position: sticky; top: var(--toc-offset);
+  max-height: calc(100dvh - var(--toc-offset) - 14px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.result-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.verdict { border-radius: 13px; padding: 13px 15px; font-size: 0.92rem; margin-bottom: 14px; }
+.verdict.ok { background: var(--teal-soft); }
+.verdict.ng { background: var(--danger-soft); }
+.verdict strong { display: block; font-size: 1rem; margin-bottom: 2px; }
+.verdict ul { margin: 7px 0 0; padding-left: 1.25rem; }
+.verdict li { margin: 3px 0; }
+.tt-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.tt-row {
+  display: grid; grid-template-columns: 6.4rem minmax(0, 1fr) auto;
+  gap: 11px; padding: 13px 2px; border-top: 1px solid var(--line); align-items: start;
+}
+.tt-row:first-child { border-top: none; }
+.tt-row.break {
+  background: var(--warn-soft); border-top: none; border-radius: 11px;
+  padding: 10px 12px; margin: 4px 0;
+}
+.tt-time { font-weight: 900; font-variant-numeric: tabular-nums; font-size: 0.94rem; line-height: 1.45; }
+.tt-time small { display: block; color: var(--muted); font-weight: 700; }
+.tt-name { font-weight: 900; font-size: 1rem; line-height: 1.4; }
+.tt-name .no { color: var(--accent); margin-right: 6px; }
+.tt-people { color: var(--muted); font-size: 0.84rem; margin-top: 2px; overflow-wrap: anywhere; }
+.tt-people b { color: var(--ink); font-weight: 800; }
+.tt-note { font-size: 0.84rem; margin-top: 3px; overflow-wrap: anywhere; }
+.tt-move { display: grid; gap: 5px; }
+.tt-move .icon-btn { width: 2.3rem; height: 2.3rem; }
+.tt-total {
+  display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  border-top: 3px solid var(--ink); padding-top: 12px; margin-top: 4px;
+  font-weight: 900; font-variant-numeric: tabular-nums;
+}
+.tt-total .over { color: var(--danger); }
+.tt-total .under { color: var(--teal); }
+details.people { margin-top: 16px; border-top: 1px dashed var(--line); padding-top: 8px; }
+details.people summary { min-height: 2.5rem; display: flex; align-items: center; font-weight: 800; cursor: pointer; }
+.person-block { padding: 9px 0; border-top: 1px solid var(--line); }
+.person-block:first-of-type { border-top: none; }
+.person-block h3 { margin: 0 0 4px; font-size: 0.95rem; }
+.person-line { display: flex; justify-content: space-between; gap: 10px; font-size: 0.86rem; padding: 2px 0; }
+.person-line .what { min-width: 0; overflow-wrap: anywhere; }
+.gap-chip { flex: none; font-weight: 800; font-size: 0.78rem; padding: 0 8px; border-radius: 999px; background: var(--teal-soft); }
+.gap-chip.short { background: var(--danger-soft); color: var(--danger); }
+
+/* 出力・共有 */
+.output-box { margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 15px; }
+.output-box h3 { margin: 0 0 4px; font-size: 1rem; }
+.output-box .hint { margin: 0 0 12px; }
+.output-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+.output-grid .btn { width: 100%; }
+.poster-row { display: flex; gap: 8px; margin-top: 9px; }
+.poster-row select {
+  flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 999px;
+  background: var(--surface-2); color: var(--ink); padding: 6px 12px; font-weight: 700;
+}
+.poster-row .btn { flex: 1.4; min-width: 0; }
+.output-guide {
+  background: var(--teal-soft); border-radius: 13px;
+  padding: 12px 14px; margin: 0 0 12px; font-size: 0.9rem; line-height: 1.7;
+}
+.output-guide p { margin: 0; }
+.output-guide p + p { margin-top: 5px; }
+.output-guide code, .output-result code {
+  font-family: inherit; font-weight: 900; overflow-wrap: anywhere;
+  background: var(--surface); border-radius: 7px; padding: 1px 7px;
+}
+.output-result {
+  margin-top: 14px; border: 1.5px solid var(--teal); border-radius: 13px;
+  padding: 14px; background: var(--surface-2);
+}
+.output-result[hidden] { display: none; }
+.output-result h4 { margin: 0 0 6px; font-size: 1rem; }
+.output-result p { margin: 0 0 8px; font-size: 0.9rem; line-height: 1.7; overflow-wrap: anywhere; }
+.output-preview { display: grid; gap: 10px; margin: 10px 0; }
+.output-preview img {
+  display: block; width: 100%; max-height: 420px; object-fit: contain;
+  border: 1px solid var(--line); border-radius: 11px; background: #fff;
+  -webkit-touch-callout: default;
+}
+.output-result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* 改善点アンケート（2カラムの外・ページ最下部に置く。stickyな結果カードの裏に隠れないため） */
+.feedback-card { margin-top: 22px; scroll-margin-top: 14px; }
+.feedback-intro {
+  margin: 0 0 16px; padding: 14px 16px;
+  background: var(--accent-soft); border-radius: 13px;
+  font-size: 0.94rem; line-height: 1.75;
+}
+.feedback-intro p { margin: 0; }
+.feedback-intro p + p { margin-top: 6px; }
+.event-tabs-wrap { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.event-tabs-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.event-tabs-head strong { font-size:.95rem; }
+.event-tabs { display:flex; flex-wrap:wrap; gap:8px; }
+.event-tab { min-height:2.75rem; padding:6px 15px; border:1.5px solid var(--teal); border-radius:12px 12px 4px 4px; background:var(--surface-2); color:var(--muted); font-weight:800; }
+.event-tab.active { background:var(--teal); color:#fff; }
+@media (prefers-color-scheme: dark){ .event-tab.active{color:#0d1f1b;} }
+.event-tab .count{font-size:.76rem;opacity:.8;margin-left:6px;font-weight:700;}
+.act-extra{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:9px;margin-top:12px;}
+.act-extra .crew-field select,.act-extra .crew-field input{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:6px 8px;}
+.team-comment{width:100%;border:1.5px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);padding:8px 11px;margin-top:9px;font-size:.9rem;}
+.tt-comment{font-size:.86rem;margin-top:4px;background:var(--teal-soft);border-radius:8px;padding:4px 8px;overflow-wrap:anywhere;}
+.tt-row.gap{background:var(--surface-3);border-top:none;border-radius:11px;padding:8px 12px;margin:4px 0;}
+.pattern-box{margin:0 0 14px;border:1.5px solid var(--line);border-radius:13px;padding:12px;background:var(--surface-2);}
+.pattern-box h3{margin:0 0 4px;font-size:.98rem;}
+.pattern-list{display:grid;gap:9px;margin-top:10px;}
+.pattern-item{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:10px 12px;}
+.pattern-item.current{outline:2px solid var(--teal);}
+.pattern-item .p-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;}
+.pattern-item .p-order{color:var(--muted);font-size:.85rem;margin-top:5px;overflow-wrap:anywhere;}
+.badge{display:inline-block;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:800;background:var(--teal-soft);}
+.badge.ng{background:var(--danger-soft);color:var(--danger);}
+.apt-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.apt-chip{min-height:2.75rem;padding:6px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--muted);font-weight:800;font-size:.92rem;}
+.apt-chip .mark{margin-left:6px;font-weight:900;}
+.apt-chip.best{background:var(--teal);border-color:var(--teal);color:#fff;}
+@media (prefers-color-scheme: dark){.apt-chip.best{color:#0d1f1b;}}
+.apt-chip.ok{background:var(--teal-soft);border-color:var(--teal);color:var(--ink);}
+.apt-chip.ng{background:var(--danger-soft);border-color:var(--danger);color:var(--danger);text-decoration:line-through;}
+.apt-summary{display:grid;gap:6px;margin-top:14px;font-size:.9rem;}
+.apt-summary .row{background:var(--surface-2);border-radius:10px;padding:8px 11px;overflow-wrap:anywhere;}
+.apt-summary b{margin-right:8px;}
+.pair-list{display:grid;gap:9px;margin-top:12px;}
+.pair-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--teal-soft);border-radius:12px;padding:9px 11px;font-size:.9rem;font-weight:700;}
+.pair-row.avoid{background:var(--danger-soft);}
+.pair-row .grow{flex:1;min-width:160px;overflow-wrap:anywhere;}
+.assign-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);}
+.crew-field select.crew-ng{border-color:var(--danger);background:var(--danger-soft);}
+.exception-list{display:grid;gap:9px;margin-top:12px;}
+.exception-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--warn-soft);border-radius:12px;padding:9px 11px;font-size:.9rem;font-weight:700;}
+.exception-row .grow{flex:1;min-width:140px;}
+.supplement-box{margin-top:16px;border-top:1px dashed var(--line);padding-top:13px;}
+.supplement-box textarea{width:100%;min-height:4.6rem;resize:vertical;border:1.5px solid var(--line);border-radius:11px;background:var(--surface-2);color:var(--ink);padding:9px 11px;}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,16,13,.55);display:none;align-items:center;justify-content:center;padding:18px;z-index:80;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--surface);color:var(--ink);border-radius:18px;padding:22px;max-width:420px;width:100%;box-shadow:var(--shadow);}
+.modal h2{margin:0 0 8px;font-size:1.15rem;}
+.modal p{margin:0;color:var(--muted);overflow-wrap:anywhere;}
+.modal-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;}
+.howto { font-size: 0.9rem; color: var(--muted); }
+.howto li { margin: 5px 0; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 18px);
+  transform: translate(-50%, 20px);
+  background: var(--ink); color: var(--bg);
+  padding: 11px 18px; border-radius: 999px; font-weight: 800; font-size: 0.9rem;
+  opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+  max-width: calc(100vw - 28px); text-align: center; z-index: 50;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 目次（作業したいところへ飛ぶ。スクロールしても上部に残る） */
+.card[id] { scroll-margin-top: calc(var(--toc-offset) + 10px); }
+.toc {
+  position: sticky; top: 8px; z-index: 40;
+  display: flex; align-items: center; gap: 10px;
+  margin: 16px 0 2px; padding: 9px 12px;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; box-shadow: var(--shadow);
+}
+.toc-label { flex: none; font-weight: 900; font-size: 0.92rem; }
+.toc-toggle { display: none; }
+.toc-links { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.toc-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 2.5rem; padding: 4px 10px;
+  border: 1.5px solid var(--line); border-radius: 999px;
+  background: var(--surface-2); color: var(--ink);
+  font-weight: 800; font-size: 0.85rem; text-decoration: none; white-space: nowrap;
+}
+.toc-link:hover { background: var(--teal-soft); border-color: var(--teal); }
+.toc-link .toc-no {
+  display: inline-grid; place-items: center;
+  width: 1.25rem; height: 1.25rem; border-radius: 50%;
+  background: var(--ink); color: var(--bg);
+  font-size: 0.72rem; font-weight: 900;
+}
+.toc-link.result-link { background: var(--accent-soft); border-color: var(--accent); }
+
+/* ジャンルの追加 */
+.genre-manager {
+  margin-bottom: 16px; padding: 13px 14px;
+  background: var(--surface-2); border: 1px dashed var(--line); border-radius: 13px;
+}
+.genre-manager .bulk-title { margin-bottom: 9px; }
+.genre-manager .hint { margin-top: 9px; }
+.custom-genre-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+.custom-genre-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 2.5rem; padding: 4px 6px 4px 13px;
+  background: var(--accent-soft); border-radius: 999px; font-weight: 800; font-size: 0.92rem;
+}
+.custom-genre-chip button {
+  width: 2rem; height: 2rem; min-height: 2rem;
+  border: none; border-radius: 50%;
+  background: var(--surface); color: var(--muted);
+  font-size: 1rem; line-height: 1;
+}
+.genre-chip.custom { border-style: dashed; }
+.genre-add-row { display: flex; gap: 8px; margin-top: 9px; }
+.genre-add-input {
+  flex: 1; min-width: 0;
+  border: 1.5px solid var(--line); border-radius: 11px;
+  background: var(--surface); color: var(--ink);
+  padding: 8px 11px; font-size: 0.9rem;
+}
+.genre-add-row .btn { flex: none; }
+
+@media (max-width: 1280px) { :root { --toc-offset: 136px; } }
+@media (max-width: 700px) {
+  :root { --toc-offset: 76px; }
+  .toc { flex-wrap: wrap; padding: 8px 10px; }
+  .toc-label { display: none; }
+  .toc-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex: 1; min-height: 2.75rem; padding: 6px 12px;
+    border: none; border-radius: 11px;
+    background: var(--surface-2); color: var(--ink);
+    font-weight: 900; font-size: 0.95rem; text-align: left;
+  }
+  .toc-toggle .toc-chevron { transition: transform 0.2s; }
+  .toc.open .toc-toggle .toc-chevron { transform: rotate(180deg); }
+  .toc-links { display: none; flex-basis: 100%; }
+  .toc.open .toc-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-top: 4px; }
+  .toc-link { justify-content: flex-start; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .toast { transition: none; }
+  .toc-toggle .toc-chevron { transition: none; }
+}
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .result-card { position: static; max-height: none; overflow: visible; }
+  .hero { grid-template-columns: 1fr; align-items: start; }
+  .hero-actions { justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .app { padding-top: 18px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field-grid { grid-template-columns: minmax(0, 1fr); }
+  .tt-row { grid-template-columns: 5.2rem minmax(0, 1fr) auto; gap: 8px; }
+  .tt-time { font-size: 0.85rem; }
+  .act-top { flex-wrap: wrap; }
+  .act-title { flex-basis: calc(100% - 3.2rem); }
+  .output-grid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div>
+      <span class="demo-tag"></span>
+      <h1>出番タイムテーブル</h1>
+      <p>複数演目に出る人の着替え時間と、MC・撮影・音響などの裏方仕事が重ならないよう、出番順を自動で組み立てる試作ツールです。コミュニティごとにメンバーと役割を分けて使えて、司会に向いてる人・やめといた方がいい人やペア希望も反映できて、役割ごとに「MC2人・3人」みたいに人数も選べます。出演者人数も演目ごとにすぐ分かります。できあがったら、イベント名のファイルでMCボードPDFをファイルアプリへ、ポスター画像を写真アプリへ保存したり、LINE共有したりできます。</p>
+    </div>
+    <div class="hero-actions">
+      <button class="btn" id="undoBtn" type="button" disabled>↩ 元に戻す</button>
+      <button class="btn" id="redoBtn" type="button" disabled>↪ やり直す</button>
+      <button class="btn" id="loadSampleBtn" type="button">サンプルに戻す</button>
+      <button class="btn ghost-danger" id="clearBtn" type="button">このコミュニティを空にする</button>
+      <a class="btn" href="#resultCard">タイムテーブルを見る</a>
+      <a class="btn" href="#feedbackCard">改善点アンケート</a>
+    </div>
+  </header>
+
+  <nav class="toc" id="tocNav" aria-label="目次">
+    <span class="toc-label">目次</span>
+    <button class="toc-toggle" id="tocToggle" type="button" aria-expanded="false" aria-controls="tocLinks">
+      <span>目次：作業したいところへ飛ぶ</span><span class="toc-chevron" aria-hidden="true">▾</span>
+    </button>
+    <div class="toc-links" id="tocLinks">
+      <a class="toc-link" href="#communityCard"><span class="toc-no">1</span>コミュニティ</a>
+      <a class="toc-link" href="#settingsCard"><span class="toc-no">2</span>イベント設定</a>
+      <a class="toc-link" href="#membersCard"><span class="toc-no">3</span>メンバー</a>
+      <a class="toc-link" href="#rolesCard"><span class="toc-no">4</span>役割</a>
+      <a class="toc-link" href="#aptCard"><span class="toc-no">5</span>適性・ペア</a>
+      <a class="toc-link" href="#exceptionsCard"><span class="toc-no">6</span>例外</a>
+      <a class="toc-link" href="#actsCard"><span class="toc-no">7</span>演目と担当</a>
+      <a class="toc-link result-link" href="#resultCard">タイムテーブル</a>
+      <a class="toc-link" href="#howtoCard">使い方</a>
+      <a class="toc-link" href="#feedbackCard">アンケート</a>
+    </div>
+  </nav>
+
+  <div class="stats" aria-label="現在の状態">
+    <div class="stat"><span class="num" id="statMembers">0</span><span class="lbl" id="statMembersLbl">メンバー</span></div>
+    <div class="stat"><span class="num" id="statActs">0</span><span class="lbl">演目</span></div>
+    <div class="stat"><span class="num" id="statRuntime">0分</span><span class="lbl">合計時間（転換・休憩込み）</span></div>
+    <div class="stat" id="statConflictBox"><span class="num" id="statConflicts">0</span><span class="lbl">条件を満たしていない箇所</span></div>
+  </div>
+
+  <section class="card community-card" id="communityCard" aria-labelledby="communityH">
+    <div class="card-head">
+      <h2 id="communityH"><span class="step-no">1</span>コミュニティ</h2>
+      <span class="note">サークルや活動ごとに、メンバー・役割・演目を分けて保持します</span>
+    </div>
+    <div class="community-tabs" id="communityTabs" role="tablist" aria-label="コミュニティ切り替え"></div>
+    <div class="community-tools">
+      <input class="plain-input" id="communityNameInput" type="text" placeholder="コミュニティ名" aria-label="コミュニティ名" />
+      <button class="btn small" id="renameCommunityBtn" type="button">名前を変更</button>
+      <button class="btn small" id="addCommunityBtn" type="button">＋ 新規追加</button>
+      <button class="btn small" id="dupCommunityBtn" type="button">複製</button>
+      <button class="btn small ghost-danger" id="deleteCommunityBtn" type="button">削除</button>
+    </div>
+    <div class="event-tabs-wrap">
+      <div class="event-tabs-head">
+        <strong>イベント（タブ）</strong>
+        <span>
+          <button class="btn small teal" id="addEventBtn" type="button">＋ イベント追加</button>
+          <button class="btn small" id="dupEventBtn" type="button">複製</button>
+          <button class="btn small ghost-danger" id="deleteEventBtn" type="button">イベント削除</button>
+        </span>
+      </div>
+      <div class="event-tabs" id="eventTabs" role="tablist" aria-label="イベント切り替え"></div>
+      <p class="hint">同じコミュニティで2つ以上のイベントを同時に作れます。メンバーは共通で、役割・演目・時刻・休憩・例外はイベントごとに分かれます。タブ名は下の「イベント名」がそのまま表示されます。</p>
+    </div>
+    <div class="save-tools">
+      <button class="btn small teal" id="exportBtn" type="button">データを書き出す（JSON）</button>
+      <button class="btn small" id="importBtn" type="button">データを読み込む</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden />
+      <p class="hint">この試作版では、入力内容は画面を開いている間だけ保持されます。次回も使う分はJSONファイルに書き出して保管し、開いたときに読み込んでください（全コミュニティが入ります）。</p>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="card" id="settingsCard" aria-labelledby="settingsH">
+        <div class="card-head">
+          <h2 id="settingsH"><span class="step-no">2</span>イベント設定</h2>
+          <span class="note">時刻・休憩・「あけたい間隔」を決めます</span>
+        </div>
+        <div class="field-grid">
+          <div class="field full">
+            <label for="eventName">イベント名</label>
+            <input id="eventName" type="text" placeholder="例：冬の発表会" />
+          </div>
+          <div class="field">
+            <label for="eventDate">開催日</label>
+            <input id="eventDate" type="date" />
+          </div>
+          <div class="field">
+            <label for="venue">会場</label>
+            <input id="venue" type="text" placeholder="例：○○ホール" />
+          </div>
+          <div class="field">
+            <label for="doorsTime">開場時刻</label>
+            <input id="doorsTime" type="time" />
+          </div>
+          <div class="field">
+            <label for="startTime">開演（開始）時刻</label>
+            <input id="startTime" type="time" value="17:00" />
+          </div>
+          <div class="field">
+            <label for="endTime">終演予定時刻</label>
+            <input id="endTime" type="time" />
+          </div>
+          <div class="field">
+            <label for="turnover">演目の間の転換</label>
+            <div class="unit-wrap"><input id="turnover" type="number" min="0" max="60" step="1" value="3" /><span>分</span></div>
+          </div>
+          <div class="field full">
+            <label for="gapNeeded">同じ人が次に出るまでにあけたい間隔（着替えなど）</label>
+            <div class="unit-wrap"><input id="gapNeeded" type="number" min="0" max="120" step="1" value="10" /><span>分</span></div>
+          </div>
+        </div>
+        <div class="bulk">
+          <p class="bulk-title">休憩を入れる</p>
+          <div class="break-list" id="breakList"></div>
+          <button class="btn small" id="addBreakBtn" type="button">＋ 休憩を追加</button>
+          <p class="hint">「◯番目の演目のあと」に休憩が入ります。自動で並べ替えても、休憩の位置（何番目のあとか）はそのままです。</p>
+        </div>
+      </section>
+
+      <section class="card" id="membersCard" aria-labelledby="membersH">
+        <div class="card-head">
+          <h2 id="membersH"><span class="step-no">3</span>メンバー登録</h2>
+          <span class="note">出演者も裏方も全員ここへ（コミュニティごとに保持）</span>
+        </div>
+        <form class="inline-form" id="memberForm">
+          <input class="member-input" id="memberInput" type="text" placeholder="名前を入力" autocomplete="off" />
+          <button class="btn teal small" type="submit">追加</button>
+        </form>
+        <div class="bulk">
+          <p class="bulk-title">まとめて追加する（改行・カンマ区切り）</p>
+          <textarea class="bulk-input" id="bulkInput" placeholder="あおい&#10;そら&#10;ひなた" aria-label="まとめて追加する名前"></textarea>
+          <button class="btn small" id="bulkBtn" type="button">一括追加</button>
+        </div>
+        <div class="member-chips" id="memberChips"></div>
+        <p class="hint" id="memberSummary"></p>
+      </section>
+
+      <section class="card" id="rolesCard" aria-labelledby="rolesH">
+        <div class="card-head">
+          <h2 id="rolesH"><span class="step-no">4</span>役割（裏方）</h2>
+          <span class="note">イベントごとに必要な役割と人数（MC2人など）を決められます</span>
+        </div>
+        <form class="inline-form role-form" id="roleForm">
+          <input class="member-input" id="roleInput" type="text" placeholder="役割名を入力（例：司会、受付、記録）" autocomplete="off" />
+          <select id="roleCountSelect" aria-label="この役割の必要人数">
+            <option value="1" selected>1人</option>
+            <option value="2">2人</option>
+            <option value="3">3人</option>
+            <option value="4">4人</option>
+            <option value="5">5人</option>
+            <option value="6">6人</option>
+            <option value="7">7人</option>
+            <option value="8">8人</option>
+          </select>
+          <button class="btn teal small" type="submit">追加</button>
+        </form>
+        <div class="role-list" id="roleChips"></div>
+        <p class="hint">人数を増やすと、各演目でその役割の担当をその人数分選べます（例：MCを2人にすると、演目ごとにMC担当が2枠出ます）。人数はあとから下のプルダウンでいつでも変えられます。役割を消すと、各演目でその役割に割り当てていた人も外れます。役割と人数はイベントごとに分かれます。</p>
+      </section>
+
+
+      <section class="card" id="aptCard" aria-labelledby="aptH">
+        <div class="card-head">
+          <h2 id="aptH"><span class="step-no">5</span>役割の適性・ペア希望</h2>
+          <span class="note">司会など、向いてる／やめといた方がいいを反映します</span>
+        </div>
+        <p class="bulk-title">① 役割ごとの適性</p>
+        <div class="field">
+          <label for="aptRoleSelect">役割を選ぶ</label>
+          <select id="aptRoleSelect"></select>
+        </div>
+        <p class="hint">名前をタップするたびに <strong>◎ 向いてる → ○ OK → × やめといた方がいい → 未設定</strong> と切り替わります。× の人を担当に入れると警告が出て、自動割り当てでは選ばれません。◎・○ の人が優先されます。</p>
+        <div class="apt-chips" id="aptChips"></div>
+        <div class="apt-summary" id="aptSummary"></div>
+
+        <div class="bulk">
+          <p class="bulk-title">② ペア希望</p>
+          <div class="field-grid">
+            <div class="field"><label for="pairA">1人目</label><select id="pairA"></select></div>
+            <div class="field"><label for="pairB">2人目</label><select id="pairB"></select></div>
+            <div class="field"><label for="pairRole">対象の役割（任意）</label><select id="pairRole"></select></div>
+            <div class="field"><label for="pairKind">希望</label>
+              <select id="pairKind">
+                <option value="together">このペアで一緒に担当したい</option>
+                <option value="avoid">同じ演目では避けたい</option>
+              </select></div>
+            <div class="field full"><label for="pairMemo">メモ（任意）</label><input id="pairMemo" type="text" placeholder="例：MCの掛け合いが上手い／先輩後輩で緊張する" /></div>
+          </div>
+          <button class="btn small teal" id="addPairBtn" type="button" style="margin-top:11px">＋ ペア希望を追加</button>
+          <p class="hint">「一緒に担当」は、同じ演目で2人とも裏方に入っている状態を目指します（例：1人がMC、もう1人が音響やもう1枠の担当）。片方だけが担当していると確認ポイントに出ます。</p>
+          <div class="pair-list" id="pairList"></div>
+        </div>
+
+        <div class="assign-tools">
+          <button class="btn teal small" id="autoAssignBtn" type="button">空いている役割を自動割り当て</button>
+          <button class="btn small" id="reassignBtn" type="button">全担当を組み直す</button>
+          <p class="hint" style="margin:0;flex:1 1 240px">適性・ペア希望・出演との兼任・遅刻/早退・担当回数の偏りを考えて割り当てます。適性とペア希望は内部用で、LINE共有・MCボードPDF・ポスターには載りません。</p>
+        </div>
+      </section>
+
+      <section class="card" id="exceptionsCard" aria-labelledby="exceptionsH">
+        <div class="card-head">
+          <h2 id="exceptionsH"><span class="step-no">6</span>例外（遅刻・早退など）</h2>
+          <span class="note">自動並べ替えと判定に反映されます</span>
+        </div>
+        <div class="field-grid">
+          <div class="field"><label for="exMember">メンバー</label><select id="exMember"></select></div>
+          <div class="field"><label for="exKind">種類</label>
+            <select id="exKind">
+              <option value="late">遅刻（到着時刻以降なら出られる）</option>
+              <option value="early">早退（退出時刻までに終わる演目だけ）</option>
+              <option value="memo">メモのみ（判定には使わない）</option>
+            </select></div>
+          <div class="field"><label for="exTime">時刻</label><input id="exTime" type="time" /></div>
+          <div class="field"><label for="exMemo">メモ</label><input id="exMemo" type="text" placeholder="例：バイト終わりで遅れて来る" /></div>
+        </div>
+        <button class="btn small teal" id="addExceptionBtn" type="button" style="margin-top:11px">＋ 例外を追加</button>
+        <div class="exception-list" id="exceptionList"></div>
+      </section>
+
+      <section class="card" id="actsCard" aria-labelledby="actsH">
+        <div class="card-head">
+          <h2 id="actsH"><span class="step-no">7</span>演目と担当</h2>
+          <button class="btn small" id="addActBtn" type="button">＋ 演目を追加</button>
+        </div>
+        <div class="genre-manager">
+          <p class="bulk-title">ジャンルを追加する</p>
+          <form class="inline-form" id="genreForm">
+            <input class="plain-input" id="customGenreInput" type="text" maxlength="30" placeholder="新しいジャンル名（例：アクロバット）" aria-label="新しいジャンル名" autocomplete="off" />
+            <button class="btn teal small" type="submit">＋ ジャンルを追加</button>
+          </form>
+          <div class="custom-genre-chips" id="customGenreChips"></div>
+          <p class="hint">追加したジャンルは、すべての演目で選べるようになります（このコミュニティ共通・イベントを切り替えても使えます）。各演目のジャンル欄からも追加でき、その場合はその演目にすぐ付きます。× で消すと、付いている演目からも外れます。</p>
+        </div>
+        <div class="act-list" id="actList"></div>
+      </section>
+
+      <section class="card" id="howtoCard" aria-labelledby="howtoH">
+        <div class="card-head"><h2 id="howtoH">使い方</h2></div>
+        <ol class="howto">
+          <li>画面上部の<strong>目次</strong>から、今作業したいところへすぐ飛べます（スマホでは「目次」をタップして開きます）。</li>
+          <li><strong>コミュニティ</strong>を選ぶ（なければ追加）。メンバーと役割はコミュニティごとに分かれて保持されます。</li>
+          <li>イベント設定で開場・開演・終演予定と<strong>休憩</strong>を決め、メンバーと<strong>役割</strong>を登録します。役割は「MC2人」みたいに<strong>必要人数</strong>も選べます。</li>
+          <li>演目ごとに出演者（タップで選択、<strong>出演者人数</strong>が表示されます）と裏方の担当を設定します。裏方は役割の人数分の枠が出ます。「絶対最後」などの<strong>順番の希望</strong>、「この演目の後は掃除で長めに」といった<strong>後の間隔</strong>、ダンスの<strong>ジャンル（複数選択可）</strong>やチームコメントも演目ごとに書けます。一覧にないジャンルは<strong>「＋ ジャンルを追加」</strong>で追加でき、他の演目でも選べるようになります。</li>
+          <li><strong>役割の適性・ペア希望</strong>で「この人は司会OK／やめといた方がいい」「このペアで行きたい」を登録できます。× の人を担当に入れると警告が出て、<strong>自動割り当て</strong>では◎・○の人とペア希望が優先されます。</li>
+          <li>遅刻・早退などの<strong>例外</strong>を登録すると、自動並べ替えでその人が出られない時間帯を避けます。</li>
+          <li>右側（スマホでは下）の<strong>「自動で並べ替える」</strong>で、間隔があく出番順を探します。条件を満たす<strong>他のパターン</strong>も並べて見比べられます。</li>
+          <li>間違えたら<strong>「元に戻す／やり直す」</strong>で編集前後に戻れます。イベントは<strong>タブ</strong>で複数同時に作れます。</li>
+          <li>決まったら<strong>MCボードPDF</strong>・<strong>MCボード画像</strong>・<strong>ポスター画像</strong>・<strong>LINE共有</strong>で出力できます。ファイル名は<strong>イベント名</strong>で保存され、保存先は出力エリアに表示されます。スマホでは共有画面から、画像は<strong>写真アプリ</strong>へ、PDFは<strong>ファイルアプリ</strong>へ保存できます。</li>
+          <li>次回も使うデータは<strong>JSONで書き出し</strong>て保管してください。使ってみて気づいたことがあれば、下の<strong>改善点アンケート</strong>で教えてください。</li>
+        </ol>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card result-card" id="resultCard" aria-labelledby="resultH">
+        <div class="card-head">
+          <h2 id="resultH">タイムテーブル</h2>
+          <div class="result-actions">
+            <button class="btn primary small" id="autoBtn" type="button">自動で並べ替える</button>
+          </div>
+        </div>
+        <div id="verdict"></div>
+        <div id="patternBox"></div>
+        <ol class="tt-list" id="ttList"></ol>
+        <div class="tt-total" id="ttTotal"></div>
+        <div class="supplement-box">
+          <div class="field"><label for="supplement">補足説明（タイテができてから追加できます）</label>
+          <textarea id="supplement" placeholder="例：開演前に注意事項アナウンスあり／終演後はロビーで集合写真"></textarea></div>
+          <p class="hint">補足説明はテキスト共有とMCボードPDFに載ります。</p>
+        </div>
+        <details class="people" id="peopleDetails">
+          <summary>メンバー別の出番を確認する</summary>
+          <div id="peopleList"></div>
+        </details>
+
+        <div class="output-box">
+          <h3>出力・共有</h3>
+          <p class="hint">MCボードは開場・開演・終演予定・休憩・MCメモ入りの進行表です。ポスターはInstagram向けの画像（PNG）です。ファイル名はイベント名で保存されます。</p>
+          <div class="output-guide" id="outputGuide" aria-live="polite"></div>
+          <div class="output-grid">
+            <button class="btn teal" id="pdfBtn" type="button">MCボードPDFを保存</button>
+            <button class="btn" id="mcImageBtn" type="button">MCボード画像を写真に保存</button>
+            <a class="btn line" id="lineBtn" href="#" target="_blank" rel="noopener">LINEで共有</a>
+            <button class="btn" id="copyBtn" type="button">テキストをコピー</button>
+            <button class="btn" id="shareBtn" type="button">その他のアプリで共有</button>
+          </div>
+          <div class="poster-row">
+            <select id="posterFormat" aria-label="ポスターのサイズ">
+              <option value="portrait">縦長 4:5（投稿）</option>
+              <option value="square">正方形 1:1（投稿）</option>
+              <option value="story">縦長 9:16（ストーリー）</option>
+            </select>
+            <button class="btn primary" id="posterBtn" type="button">ポスターを写真に保存</button>
+          </div>
+          <div class="output-result" id="outputResult" hidden></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+    <section class="card feedback-card" id="feedbackCard" aria-labelledby="feedbackH">
+      <div class="card-head">
+        <h2 id="feedbackH">改善点アンケート</h2>
+        <span class="note">使って気づいたことを教えてください</span>
+      </div>
+      <div class="feedback-intro">
+        <p>このツールは、ダンスイベントを企画・運営する人の負担を少しでも減らすために開発しています。使ってみて気づいた改善点があれば、ぜひ教えてください。</p>
+        <p>また、タイムテーブル作成以外でも「ここが不便」「こんなツールがほしい」という声も大歓迎です。</p>
+      </div>
+      <p style="margin:0"><a class="btn primary" href="https://forms.gle/QDMpQeuDWaAKim4W7" target="_blank" rel="noopener">改善点アンケートに答える</a></p>
+    </section>
+</div>
+
+<div class="modal-overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal">
+    <h2 id="confirmTitle">本当に削除しますか？</h2>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button class="btn" id="confirmCancel" type="button">キャンセル</button>
+      <button class="btn confirming" id="confirmOk" type="button">削除する</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+"use strict";
+
+var DEFAULT_ROLES = ["MC", "撮影", "音響", "照明", "受付"];
+
+var uid = 0;
+function nextId(prefix) { uid += 1; return (prefix || "id") + uid + "_" + Math.random().toString(36).slice(2, 7); }
+
+var MAX_ROLE_COUNT = 8;
+function clampRoleCount(n) {
+  n = parseInt(n, 10);
+  if (isNaN(n)) return 1;
+  return Math.max(1, Math.min(MAX_ROLE_COUNT, n));
+}
+function roleCount(r) { return clampRoleCount(r && r.count); }
+function roleLabelWithCount(r) {
+  return r.label + (roleCount(r) > 1 ? "（" + roleCount(r) + "人）" : "");
+}
+function emptyCrewSlots(r) {
+  var arr = [];
+  for (var i = 0; i < roleCount(r); i++) arr.push("");
+  return arr;
+}
+/* 担当枠を人数分の配列にそろえる（旧データの文字列1人分も変換する） */
+function crewSlots(act, r) {
+  if (!act.crew) act.crew = {};
+  var v = act.crew[r.key];
+  var n = roleCount(r);
+  if (Array.isArray(v)) {
+    /* 同じ配列を使い回す（コピーに差し替えると書き込み先が切り離されてしまう） */
+    for (var i = 0; i < v.length; i++) v[i] = String(v[i] || "");
+    while (v.length < n) v.push("");
+    if (v.length > n) v.length = n;
+    act.crew[r.key] = v;
+    return v;
+  }
+  var arr = v ? [String(v)] : [];
+  while (arr.length < n) arr.push("");
+  if (arr.length > n) arr = arr.slice(0, n);
+  act.crew[r.key] = arr;
+  return arr;
+}
+function crewNames(act, r) {
+  return crewSlots(act, r).filter(function (x) { return !!x; });
+}
+function crewFilledCount(act) {
+  var n = 0;
+  roles.forEach(function (r) { n += crewNames(act, r).length; });
+  return n;
+}
+function crewNeededCount() {
+  var n = 0;
+  roles.forEach(function (r) { n += roleCount(r); });
+  return n;
+}
+function uniquePerformers() {
+  var set = [];
+  acts.forEach(function (act) {
+    act.performers.forEach(function (p) { if (set.indexOf(p) === -1) set.push(p); });
+  });
+  return set;
+}
+function uniqueCrew() {
+  var set = [];
+  acts.forEach(function (act) {
+    roles.forEach(function (r) {
+      crewNames(act, r).forEach(function (p) { if (set.indexOf(p) === -1) set.push(p); });
+    });
+  });
+  return set;
+}
+function makeRoles(labels) {
+  return labels.map(function (item) {
+    if (item && typeof item === "object") {
+      return { key: nextId("role"), label: item.label, count: clampRoleCount(item.count) };
+    }
+    return { key: nextId("role"), label: item, count: 1 };
+  });
+}
+var GENRES = ["HIPHOP", "JAZZ", "LOCK", "POP", "HOUSE", "WAACK", "BREAK", "KRUMP", "GIRLS", "K-POP", "コンテンポラリー", "バレエ", "チア", "フリースタイル", "その他"];
+function actGenres(act) {
+  var list = Array.isArray(act.genres) ? act.genres : [];
+  return list.map(function (g) {
+    return g === "その他" && act.genreOther ? act.genreOther : g;
+  });
+}
+function genreLabel(act) { return actGenres(act).join("・"); }
+function allGenres() {
+  /* 追加したジャンルは「その他」の前に並べる */
+  return GENRES.slice(0, GENRES.length - 1).concat(customGenres, ["その他"]);
+}
+function normalizeGenreName(name) {
+  return String(name || "").replace(/\s+/g, " ").trim().slice(0, 30);
+}
+/* ジャンルを追加する。actを渡すと、その演目にすぐ付ける。
+   戻り値: "added"（新規追加）/ "exists"（既にある）/ "invalid"（空） */
+function addCustomGenre(rawName, act) {
+  var name = normalizeGenreName(rawName);
+  if (!name) return "invalid";
+  var exists = GENRES.indexOf(name) !== -1 || customGenres.indexOf(name) !== -1;
+  if (!exists) customGenres.push(name);
+  if (act) {
+    if (!Array.isArray(act.genres)) act.genres = [];
+    if (act.genres.indexOf(name) === -1) act.genres.push(name);
+  }
+  return exists ? "exists" : "added";
+}
+function removeCustomGenre(name) {
+  customGenres = customGenres.filter(function (g) { return g !== name; });
+  var comm = currentCommunity();
+  if (comm) {
+    comm.events.forEach(function (ev) {
+      (ev.acts || []).forEach(function (act) {
+        if (Array.isArray(act.genres)) {
+          act.genres = act.genres.filter(function (g) { return g !== name; });
+        }
+      });
+    });
+  }
+  renderAll();
+  showToast("ジャンル「" + name + "」を削除しました");
+}
+function makeAct(title, minutes, performers, crewByLabel, roles, note) {
+  var crew = {};
+  roles.forEach(function (r) { crew[r.key] = emptyCrewSlots(r); });
+  if (crewByLabel) {
+    roles.forEach(function (r) {
+      var v = crewByLabel[r.label];
+      if (!v) return;
+      var names = Array.isArray(v) ? v : [v];
+      names.slice(0, roleCount(r)).forEach(function (name, i) { crew[r.key][i] = name; });
+    });
+  }
+  return {
+    id: nextId("act"),
+    title: title || "",
+    minutes: minutes || 5,
+    performers: performers ? performers.slice() : [],
+    crew: crew,
+    note: note || "",
+    genres: [],
+    genreOther: "",
+    teamComment: "",
+    positionPref: "",
+    fixedPos: 0,
+    afterGap: 0,
+    afterGapLabel: ""
+  };
+}
+function defaultSettings() {
+  return {
+    eventName: "", eventDate: "", venue: "",
+    doorsTime: "", startTime: "17:00", endTime: "",
+    turnover: 3, gap: 10, breaks: [], supplement: ""
+  };
+}
+function makeEvent(roleLabels) {
+  return {
+    id: nextId("event"),
+    roles: makeRoles(roleLabels || DEFAULT_ROLES),
+    acts: [],
+    exceptions: [],
+    aptitudes: {},
+    pairs: [],
+    patterns: [],
+    settings: defaultSettings()
+  };
+}
+function makeCommunity(name) {
+  var ev = makeEvent();
+  return {
+    id: nextId("comm"),
+    name: name || "新しいコミュニティ",
+    members: [],
+    customGenres: [],
+    events: [ev],
+    currentEventId: ev.id
+  };
+}
+function currentEventOf(comm) {
+  if (!comm) return null;
+  for (var i = 0; i < comm.events.length; i++) {
+    if (comm.events[i].id === comm.currentEventId) return comm.events[i];
+  }
+  return comm.events[0] || null;
+}
+function currentEvent() { return currentEventOf(currentCommunity()); }
+
+var communities = [];
+var currentId = null;
+
+/* 現在のコミュニティの作業用参照 */
+var members = [];
+var customGenres = [];
+var acts = [];
+var roles = [];
+var breaks = [];
+var exceptions = [];
+var aptitudes = {};
+var pairs = [];
+var patterns = [];
+
+function currentCommunity() {
+  for (var i = 0; i < communities.length; i++) {
+    if (communities[i].id === currentId) return communities[i];
+  }
+  return communities[0] || null;
+}
+
+function sampleData() {
+  var c1 = makeCommunity("ダンスサークル（サンプル）");
+  var e1 = c1.events[0];
+  c1.members = ["あおい", "そら", "ひなた", "ゆう", "りん", "みお", "けん", "たつや", "なお", "しゅん"];
+  e1.settings = {
+    eventName: "冬の発表会（サンプル）", eventDate: "", venue: "",
+    doorsTime: "16:30", startTime: "17:00", endTime: "18:00",
+    turnover: 3, gap: 10,
+    breaks: [{ id: nextId("break"), after: 3, minutes: 10, label: "休憩" }],
+    supplement: ""
+  };
+  e1.acts = [
+    makeAct("オープニング", 5, ["あおい", "そら", "ひなた"], { "撮影": "けん" }, e1.roles, "開演の挨拶のあと、暗転でスタート"),
+    makeAct("HIPHOP「Beat Line」", 6, ["けん", "たつや", "なお"], { "音響": "そら" }, e1.roles, ""),
+    makeAct("JAZZ「風の行方」", 6, ["ゆう", "りん", "みお"], { "MC": "しゅん" }, e1.roles, ""),
+    makeAct("LOCK「Step Up」", 5, ["りん", "みお", "なお"], { "MC": "けん" }, e1.roles, "休憩明け、MCから曲紹介"),
+    makeAct("コンテンポラリー「月明かり」", 7, ["あおい", "ゆう", "ひなた"], { "撮影": "しゅん" }, e1.roles, ""),
+    makeAct("フィナーレ", 6, ["そら", "たつや", "しゅん"], { "音響": "ゆう" }, e1.roles, "最後に全員でお辞儀")
+  ];
+  e1.acts[1].genres = ["HIPHOP"];
+  e1.acts[2].genres = ["JAZZ"];
+  e1.acts[3].genres = ["LOCK"];
+  e1.acts[4].genres = ["コンテンポラリー"];
+  e1.acts[0].positionPref = "first";
+  e1.acts[5].positionPref = "last";
+  e1.acts[2].afterGap = 5;
+  e1.acts[2].afterGapLabel = "紙吹雪の掃除";
+  e1.acts[2].teamComment = "今年いちばん練習した曲です。あたたかく見守ってください。";
+  e1.exceptions = [{ id: nextId("ex"), member: "けん", kind: "late", time: "16:45", memo: "バイト終わりで少し遅れて到着" }];
+  e1.roles.forEach(function (r) {
+    if (r.label === "MC") e1.aptitudes[r.key] = { "そら": "best", "しゅん": "ok", "けん": "ok", "たつや": "ng" };
+    if (r.label === "撮影") e1.aptitudes[r.key] = { "けん": "best", "しゅん": "ok" };
+    if (r.label === "音響") e1.aptitudes[r.key] = { "ゆう": "best", "そら": "ok" };
+  });
+  var mcRole1 = e1.roles.filter(function (r) { return r.label === "MC"; })[0];
+  e1.pairs = [{ id: nextId("pair"), a: "そら", b: "しゅん", roleKey: mcRole1 ? mcRole1.key : "", kind: "together", memo: "MCの掛け合いが上手い" }];
+  var e1b = makeEvent();
+  e1b.settings.eventName = "春の新歓ライブ（下書き）";
+  e1b.settings.startTime = "15:00";
+  e1b.acts = [
+    makeAct("新歓オープニング", 5, ["あおい", "ひなた"], { "MC": "そら" }, e1b.roles, ""),
+    makeAct("体験ワークショップ", 15, ["ゆう", "りん"], {}, e1b.roles, "新入生をステージへ")
+  ];
+  c1.events.push(e1b);
+
+  var c2 = makeCommunity("別のサークル（サンプル）");
+  var e2 = c2.events[0];
+  e2.roles = makeRoles(["司会", "受付", "記録"]);
+  c2.members = ["はな", "かい", "もも", "れん", "つばさ"];
+  e2.settings = {
+    eventName: "春のショーケース（サンプル）", eventDate: "", venue: "",
+    doorsTime: "13:30", startTime: "14:00", endTime: "",
+    turnover: 2, gap: 8, breaks: [], supplement: ""
+  };
+  e2.acts = [
+    makeAct("WAACK「Groove」", 5, ["はな", "もも"], { "司会": "かい" }, e2.roles, ""),
+    makeAct("HOUSE「Step by Step」", 5, ["かい", "れん"], { "記録": "つばさ" }, e2.roles, ""),
+    makeAct("POP「Robot Heart」", 6, ["つばさ", "はな"], { "司会": "もも" }, e2.roles, "")
+  ];
+  e2.acts[0].genres = ["WAACK"];
+  e2.acts[1].genres = ["HOUSE"];
+  e2.acts[2].genres = ["POP"];
+  e2.roles.forEach(function (r) {
+    if (r.label === "司会") e2.aptitudes[r.key] = { "かい": "best", "もも": "ok", "れん": "ng" };
+  });
+  var mcRole2 = e2.roles.filter(function (r) { return r.label === "司会"; })[0];
+  e2.pairs = [{ id: nextId("pair"), a: "かい", b: "もも", roleKey: mcRole2 ? mcRole2.key : "", kind: "together", memo: "" }];
+
+  communities = [c1, c2];
+  currentId = c1.id;
+}
+
+/* ---------- 設定の読み書き ---------- */
+function el(id) { return document.getElementById(id); }
+
+function syncSettingsFromDom() {
+  var comm = currentCommunity();
+  if (!comm) return;
+  var ev = currentEventOf(comm);
+  comm.members = members;
+  comm.customGenres = customGenres;
+  if (!ev) return;
+  ev.acts = acts;
+  ev.roles = roles;
+  ev.exceptions = exceptions;
+  ev.aptitudes = aptitudes;
+  ev.pairs = pairs;
+  ev.patterns = patterns;
+  ev.settings = {
+    eventName: el("eventName").value.trim(),
+    eventDate: el("eventDate").value,
+    venue: el("venue").value.trim(),
+    doorsTime: el("doorsTime").value,
+    startTime: el("startTime").value || "17:00",
+    endTime: el("endTime").value,
+    turnover: Math.max(0, parseInt(el("turnover").value, 10) || 0),
+    gap: Math.max(0, parseInt(el("gapNeeded").value, 10) || 0),
+    breaks: breaks,
+    supplement: el("supplement") ? el("supplement").value : ""
+  };
+}
+
+function loadCommunity(id, eventId) {
+  var comm = null;
+  communities.forEach(function (c) { if (c.id === id) comm = c; });
+  if (!comm) return;
+  currentId = comm.id;
+  if (eventId) comm.currentEventId = eventId;
+  var ev = currentEventOf(comm);
+  if (!ev) { ev = makeEvent(); comm.events = [ev]; comm.currentEventId = ev.id; }
+  comm.currentEventId = ev.id;
+  members = comm.members;
+  customGenres = Array.isArray(comm.customGenres) ? comm.customGenres : (comm.customGenres = []);
+  acts = ev.acts;
+  roles = ev.roles;
+  exceptions = ev.exceptions || [];
+  aptitudes = ev.aptitudes || {};
+  pairs = ev.pairs || [];
+  patterns = ev.patterns || [];
+  breaks = ev.settings.breaks || [];
+  el("eventName").value = ev.settings.eventName || "";
+  el("eventDate").value = ev.settings.eventDate || "";
+  el("venue").value = ev.settings.venue || "";
+  el("doorsTime").value = ev.settings.doorsTime || "";
+  el("startTime").value = ev.settings.startTime || "17:00";
+  el("endTime").value = ev.settings.endTime || "";
+  el("turnover").value = ev.settings.turnover;
+  el("gapNeeded").value = ev.settings.gap;
+  el("supplement").value = ev.settings.supplement || "";
+  el("communityNameInput").value = comm.name;
+  suppressHistory = true;
+  renderAll();
+  suppressHistory = false;
+  resetHistoryBaseline();
+}
+
+function parseTime(t) {
+  if (!t) return null;
+  var parts = t.split(":");
+  var h = parseInt(parts[0], 10);
+  var m = parseInt(parts[1], 10);
+  if (isNaN(h) || isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+function settings() {
+  var comm = currentCommunity();
+  return {
+    communityName: comm ? comm.name : "",
+    name: el("eventName").value.trim(),
+    date: el("eventDate").value,
+    venue: el("venue").value.trim(),
+    doors: parseTime(el("doorsTime").value),
+    start: parseTime(el("startTime").value) || 17 * 60,
+    targetEnd: parseTime(el("endTime").value),
+    turnover: Math.max(0, parseInt(el("turnover").value, 10) || 0),
+    gap: Math.max(0, parseInt(el("gapNeeded").value, 10) || 0),
+    supplement: el("supplement") ? el("supplement").value.trim() : ""
+  };
+}
+
+function involved(act) {
+  var set = [];
+  act.performers.forEach(function (p) { if (set.indexOf(p) === -1) set.push(p); });
+  roles.forEach(function (r) {
+    crewNames(act, r).forEach(function (v) { if (set.indexOf(v) === -1) set.push(v); });
+  });
+  return set;
+}
+function rolesOf(act, person) {
+  var list = [];
+  if (act.performers.indexOf(person) !== -1) list.push("出演");
+  roles.forEach(function (r) { if (crewNames(act, r).indexOf(person) !== -1) list.push(r.label); });
+  return list;
+}
+function crewParts(act) {
+  var parts = [];
+  roles.forEach(function (r) {
+    var names = crewNames(act, r);
+    if (!names.length) return;
+    var part = r.label + "：" + names.join("、");
+    if (roleCount(r) > 1) part += "（" + names.length + "/" + roleCount(r) + "人）";
+    parts.push(part);
+  });
+  return parts;
+}
+
+function fmt(mins) {
+  if (mins === null || mins === undefined) return "--:--";
+  var m = ((mins % 1440) + 1440) % 1440;
+  var h = Math.floor(m / 60);
+  var mm = m % 60;
+  return h + ":" + (mm < 10 ? "0" : "") + mm;
+}
+function fmtDate(dateStr) {
+  if (!dateStr) return "";
+  var parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  var week = ["日", "月", "火", "水", "木", "金", "土"][d.getDay()];
+  return parseInt(parts[0], 10) + "年" + parseInt(parts[1], 10) + "月" + parseInt(parts[2], 10) + "日（" + week + "）";
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function breaksAfter(position) {
+  return breaks.filter(function (b) { return b.after === position; });
+}
+function breakMinutesAfter(position) {
+  var sum = 0;
+  breaksAfter(position).forEach(function (b) { sum += Math.max(0, b.minutes || 0); });
+  return sum;
+}
+
+/* ---------- 元に戻す / やり直す ---------- */
+var historyPast = [];
+var historyFuture = [];
+var historyBaseline = null;
+var suppressHistory = false;
+var historyTimer = null;
+function snapshotState() {
+  syncSettingsFromDom();
+  return JSON.stringify({ communities: communities, currentId: currentId });
+}
+function updateHistoryButtons() {
+  var u = el("undoBtn"), r = el("redoBtn");
+  if (u) u.disabled = !historyPast.length;
+  if (r) r.disabled = !historyFuture.length;
+}
+function resetHistoryBaseline() {
+  historyBaseline = snapshotState();
+  updateHistoryButtons();
+}
+function commitHistory() {
+  if (suppressHistory) return;
+  var snap = snapshotState();
+  if (historyBaseline === null) { historyBaseline = snap; return; }
+  if (snap === historyBaseline) return;
+  historyPast.push(historyBaseline);
+  if (historyPast.length > 80) historyPast.shift();
+  historyFuture = [];
+  historyBaseline = snap;
+  updateHistoryButtons();
+}
+function scheduleCommitHistory() {
+  if (suppressHistory) return;
+  clearTimeout(historyTimer);
+  historyTimer = setTimeout(commitHistory, 700);
+}
+function restoreSnapshot(snap) {
+  var data = JSON.parse(snap);
+  communities = data.communities;
+  var target = communities[0];
+  communities.forEach(function (c) { if (c.id === data.currentId) target = c; });
+  currentId = target.id;
+  var comm = target;
+  var ev = currentEventOf(comm);
+  members = comm.members;
+  customGenres = Array.isArray(comm.customGenres) ? comm.customGenres : [];
+  acts = ev.acts; roles = ev.roles;
+  exceptions = ev.exceptions || []; aptitudes = ev.aptitudes || {}; pairs = ev.pairs || []; patterns = ev.patterns || [];
+  breaks = ev.settings.breaks || [];
+  el("eventName").value = ev.settings.eventName || "";
+  el("eventDate").value = ev.settings.eventDate || "";
+  el("venue").value = ev.settings.venue || "";
+  el("doorsTime").value = ev.settings.doorsTime || "";
+  el("startTime").value = ev.settings.startTime || "17:00";
+  el("endTime").value = ev.settings.endTime || "";
+  el("turnover").value = ev.settings.turnover;
+  el("gapNeeded").value = ev.settings.gap;
+  el("supplement").value = ev.settings.supplement || "";
+  el("communityNameInput").value = comm.name;
+  suppressHistory = true;
+  renderAll();
+  suppressHistory = false;
+  historyBaseline = snapshotState();
+  updateHistoryButtons();
+}
+function undoHistory() {
+  clearTimeout(historyTimer);
+  commitHistory();
+  if (!historyPast.length) { showToast("これ以上戻れません"); return; }
+  historyFuture.push(historyBaseline);
+  restoreSnapshot(historyPast.pop());
+  showToast("編集前に戻しました");
+}
+function redoHistory() {
+  if (!historyFuture.length) { showToast("やり直せる編集がありません"); return; }
+  historyPast.push(historyBaseline);
+  restoreSnapshot(historyFuture.pop());
+  showToast("編集をやり直しました");
+}
+
+/* ---------- 削除などの確認モーダル ---------- */
+var confirmCallback = null;
+function askConfirm(title, message, okLabel, callback) {
+  el("confirmTitle").textContent = title;
+  el("confirmMessage").textContent = message;
+  el("confirmOk").textContent = okLabel || "削除する";
+  confirmCallback = callback;
+  el("confirmOverlay").classList.add("show");
+  el("confirmCancel").focus();
+}
+function closeConfirm() {
+  el("confirmOverlay").classList.remove("show");
+  confirmCallback = null;
+}
+
+/* 順番の固定・希望 */
+function fixedPosition(act, total) {
+  if (act.positionPref === "first") return 1;
+  if (act.positionPref === "last") return total;
+  if (act.positionPref === "fixed" && act.fixedPos > 0) return act.fixedPos;
+  return 0;
+}
+function positionPrefLabel(act) {
+  if (act.positionPref === "first") return "絶対最初";
+  if (act.positionPref === "last") return "絶対最後";
+  if (act.positionPref === "early") return "前半希望";
+  if (act.positionPref === "late") return "後半希望";
+  if (act.positionPref === "fixed") return act.fixedPos + "番目固定";
+  return "";
+}
+function exceptionLabel(ex) {
+  var kind = ex.kind === "late" ? "遅刻（" + ex.time + "到着）" : ex.kind === "early" ? "早退（" + ex.time + "退出）" : "メモ";
+  return ex.member + "さん：" + kind + (ex.memo ? "／" + ex.memo : "");
+}
+
+/* 役割の適性・ペア希望 */
+function aptLevel(roleKey, member) {
+  var map = aptitudes[roleKey];
+  return (map && map[member]) || "";
+}
+function aptMark(level) {
+  return level === "best" ? "◎" : level === "ok" ? "○" : level === "ng" ? "×" : "";
+}
+function aptLabel(level) {
+  return level === "best" ? "向いてる" : level === "ok" ? "OK" : level === "ng" ? "やめといた方がいい" : "未設定";
+}
+function roleLabelOf(roleKey) {
+  for (var i = 0; i < roles.length; i++) if (roles[i].key === roleKey) return roles[i].label;
+  return "";
+}
+function pairLabel(pr) {
+  var role = pr.roleKey ? roleLabelOf(pr.roleKey) : "";
+  var kind = pr.kind === "avoid" ? "同じ演目では避けたい" : role ? "一緒に担当したい" : "このペアで一緒に担当したい";
+  return pr.a + "さん × " + pr.b + "さん：" + (role ? role + "で" : "") + kind + (pr.memo ? "／" + pr.memo : "");
+}
+function crewPersons(act) {
+  var list = [];
+  roles.forEach(function (r) {
+    crewNames(act, r).forEach(function (v) { if (list.indexOf(v) === -1) list.push(v); });
+  });
+  return list;
+}
+function roleByKey(key) {
+  for (var i = 0; i < roles.length; i++) if (roles[i].key === key) return roles[i];
+  return null;
+}
+
+/* 現在の並びを評価する */
+function evaluate(order) {
+  var st = settings();
+  var time = st.start;
+  var schedule = [];
+  var lastSeen = {};
+  var violations = [];
+  var notes = [];
+
+  order.forEach(function (act, idx) {
+    var start = time;
+    var end = start + Math.max(1, act.minutes || 1);
+    schedule.push({ type: "act", act: act, start: start, end: end, index: idx });
+
+    var fixed = fixedPosition(act, order.length);
+    if (fixed && fixed !== idx + 1) {
+      violations.push({ message: "「" + (act.title || "（無題）") + "」は" + positionPrefLabel(act) + "のはずが、今は" + (idx + 1) + "番目です", missing: 0 });
+    }
+    if (act.positionPref === "early" && idx + 1 > Math.ceil(order.length / 2)) {
+      notes.push("「" + (act.title || "（無題）") + "」は前半希望ですが、今は" + (idx + 1) + "番目です");
+    }
+    if (act.positionPref === "late" && idx + 1 <= Math.floor(order.length / 2)) {
+      notes.push("「" + (act.title || "（無題）") + "」は後半希望ですが、今は" + (idx + 1) + "番目です");
+    }
+    exceptions.forEach(function (ex) {
+      if (involved(act).indexOf(ex.member) === -1) return;
+      var t = parseTime(ex.time);
+      if (t === null) return;
+      if (ex.kind === "late" && start < t) {
+        violations.push({ message: ex.member + "さんは遅刻で" + ex.time + "到着予定なのに、「" + (act.title || "（無題）") + "」が" + fmt(start) + "開始になっています", missing: t - start });
+      }
+      if (ex.kind === "early" && end > t) {
+        violations.push({ message: ex.member + "さんは早退で" + ex.time + "退出予定なのに、「" + (act.title || "（無題）") + "」が" + fmt(end) + "終了になっています", missing: end - t });
+      }
+    });
+
+    involved(act).forEach(function (person) {
+      if (lastSeen[person]) {
+        var gap = start - lastSeen[person].end;
+        if (gap < st.gap) {
+          violations.push({
+            person: person,
+            fromTitle: lastSeen[person].title,
+            toTitle: act.title || "（無題）",
+            gap: gap,
+            missing: st.gap - gap
+          });
+        }
+      }
+      lastSeen[person] = { end: end, title: act.title || "（無題）" };
+    });
+
+    var seenRole = {};
+    act.performers.forEach(function (p) { seenRole[p] = ["出演"]; });
+    roles.forEach(function (r) {
+      crewNames(act, r).forEach(function (v) {
+        if (!seenRole[v]) seenRole[v] = [];
+        if (seenRole[v].indexOf(r.label) === -1) seenRole[v].push(r.label);
+      });
+    });
+    Object.keys(seenRole).forEach(function (p) {
+      if (seenRole[p].length > 1) {
+        notes.push("「" + (act.title || "（無題）") + "」で " + p + " さんが " + seenRole[p].join("と") + " を兼任しています");
+      }
+    });
+    if (act.performers.length === 0) {
+      notes.push("「" + (act.title || "（無題）") + "」は出演者が未設定です");
+    }
+    roles.forEach(function (r) {
+      var names = crewNames(act, r);
+      names.forEach(function (v) {
+        if (aptLevel(r.key, v) === "ng") {
+          violations.push({ message: "「" + (act.title || "（無題）") + "」の" + r.label + "に、やめといた方がいい設定の" + v + "さんが入っています", missing: 0 });
+        }
+      });
+      if (roleCount(r) > 1 && names.length < roleCount(r)) {
+        notes.push("「" + (act.title || "（無題）") + "」の" + r.label + "は" + roleCount(r) + "人必要ですが、今は" + names.length + "人しか入っていません");
+      }
+    });
+    var crewNow = crewPersons(act);
+    pairs.forEach(function (pr) {
+      var aIn = crewNow.indexOf(pr.a) !== -1;
+      var bIn = crewNow.indexOf(pr.b) !== -1;
+      if (pr.kind === "avoid") {
+        if (aIn && bIn) {
+          violations.push({ message: "「" + (act.title || "（無題）") + "」で、同じ演目では避けたいペア（" + pr.a + "さん×" + pr.b + "さん）が両方とも担当に入っています", missing: 0 });
+        }
+        return;
+      }
+      if (aIn === bIn) return;
+      var solo = aIn ? pr.a : pr.b;
+      var other = aIn ? pr.b : pr.a;
+      if (pr.roleKey) {
+        var prRole = roleByKey(pr.roleKey);
+        if (!prRole || crewNames(act, prRole).indexOf(solo) === -1) return;
+      }
+      notes.push("ペア希望：「" + (act.title || "（無題）") + "」では" + solo + "さんだけが担当で、ペアの" + other + "さんは入っていません");
+    });
+
+    time = end;
+    if (idx < order.length - 1) {
+      var extraGap = Math.max(0, act.afterGap || 0);
+      if (extraGap > 0) {
+        schedule.push({ type: "gap", label: act.afterGapLabel || "長めの転換", minutes: st.turnover + extraGap, extra: extraGap, start: time, end: time + st.turnover + extraGap, afterIndex: idx });
+      }
+      time += st.turnover + extraGap;
+      breaksAfter(idx + 1).forEach(function (b) {
+        var bStart = time;
+        var bEnd = bStart + Math.max(0, b.minutes || 0);
+        schedule.push({ type: "break", label: b.label || "休憩", minutes: b.minutes || 0, start: bStart, end: bEnd, afterIndex: idx });
+        time = bEnd;
+      });
+    }
+  });
+
+  var actRows = schedule.filter(function (r) { return r.type === "act"; });
+  var totalEnd = actRows.length ? actRows[actRows.length - 1].end : st.start;
+  return { schedule: schedule, actRows: actRows, violations: violations, notes: notes, end: totalEnd, settings: st };
+}
+
+/* ビームサーチで間隔不足が最小になる並びを探す（休憩の位置は固定） */
+function autoOrder() {
+  var st = settings();
+  if (acts.length < 2) { showToast("演目が2つ以上あると並べ替えできます"); return; }
+  var originalIndex = {};
+  acts.forEach(function (a, i) { originalIndex[a.id] = i; });
+  var total = acts.length;
+
+  /* 固定位置がぶつかっていないか */
+  var fixedSeen = {};
+  var fixedConflict = false;
+  acts.forEach(function (a) {
+    var f = fixedPosition(a, total);
+    if (f > total) fixedConflict = true;
+    if (f) {
+      if (fixedSeen[f]) fixedConflict = true;
+      fixedSeen[f] = a.id;
+    }
+  });
+
+  function penaltyFor(state, act, start) {
+    var pen = 0;
+    var end = start + Math.max(1, act.minutes || 1);
+    involved(act).forEach(function (person) {
+      var last = state.last[person];
+      if (last !== undefined) {
+        var gap = start - last;
+        if (gap < st.gap) pen += (st.gap - gap) * (st.gap - gap) + 20;
+      }
+    });
+    exceptions.forEach(function (ex) {
+      if (involved(act).indexOf(ex.member) === -1) return;
+      var t = parseTime(ex.time);
+      if (t === null) return;
+      if (ex.kind === "late" && start < t) pen += 5000 + (t - start) * 50;
+      if (ex.kind === "early" && end > t) pen += 5000 + (end - t) * 50;
+    });
+    var pos = state.order.length + 1;
+    if (act.positionPref === "early" && pos > Math.ceil(total / 2)) pen += 300;
+    if (act.positionPref === "late" && pos <= Math.floor(total / 2)) pen += 300;
+    if (fixedConflict) {
+      var f = fixedPosition(act, total);
+      if (f && f !== pos) pen += 8000;
+    }
+    return pen;
+  }
+
+  function beamRun(jitter, driftWeight) {
+    var BEAM = 420;
+    var states = [{ order: [], last: {}, time: st.start, pen: 0, drift: 0 }];
+    for (var step = 0; step < total; step++) {
+      var pos = step + 1;
+      var next = [];
+      states.forEach(function (state) {
+        acts.forEach(function (act) {
+          if (state.order.indexOf(act.id) !== -1) return;
+          if (!fixedConflict) {
+            var f = fixedPosition(act, total);
+            if (f && f !== pos) return;
+            if (fixedSeen[pos] && fixedSeen[pos] !== act.id) return;
+          }
+          var start = state.time;
+          var end = start + Math.max(1, act.minutes || 1);
+          var lastCopy = {};
+          Object.keys(state.last).forEach(function (k) { lastCopy[k] = state.last[k]; });
+          involved(act).forEach(function (pp) { lastCopy[pp] = end; });
+          var nextTime = end;
+          if (pos < total) {
+            nextTime += st.turnover + Math.max(0, act.afterGap || 0) + breakMinutesAfter(pos);
+          }
+          next.push({
+            order: state.order.concat([act.id]),
+            last: lastCopy,
+            time: nextTime,
+            pen: state.pen + penaltyFor(state, act, start) + (jitter ? Math.random() * jitter : 0),
+            drift: state.drift + Math.abs(originalIndex[act.id] - state.order.length) * driftWeight
+          });
+        });
+      });
+      next.sort(function (a, b) { return (a.pen + a.drift) - (b.pen + b.drift); });
+      var seen = {};
+      states = [];
+      for (var i = 0; i < next.length && states.length < BEAM; i++) {
+        var key = next[i].order.slice().sort().join(",") + "|" + next[i].order[next[i].order.length - 1];
+        if (seen[key] && next[i].pen > 0) continue;
+        seen[key] = true;
+        states.push(next[i]);
+      }
+      if (!states.length) break;
+    }
+    return states;
+  }
+
+  var byId = {};
+  acts.forEach(function (a) { byId[a.id] = a; });
+
+  /* 複数回まわして、違うパターンを集める */
+  var candidateOrders = [];
+  var seenOrder = {};
+  function collect(states, limit) {
+    var added = 0;
+    for (var i = 0; i < states.length && added < limit; i++) {
+      if (states[i].order.length !== total) continue;
+      var key = states[i].order.join(",");
+      if (seenOrder[key]) continue;
+      seenOrder[key] = true;
+      candidateOrders.push(states[i].order.slice());
+      added += 1;
+    }
+  }
+  collect(beamRun(0, 1), 8);
+  for (var run = 0; run < 14; run++) {
+    collect(beamRun(40 + run * 60, run % 2 ? 0.2 : 2), 1);
+  }
+  if (!candidateOrders.length) { showToast("並べ替えできませんでした。固定位置を確認してください"); return; }
+
+  var scored = candidateOrders.map(function (orderIds) {
+    var order = orderIds.map(function (id) { return byId[id]; });
+    var res = evaluate(order);
+    var missing = 0;
+    res.violations.forEach(function (v) { missing += v.missing || 0; });
+    return { orderIds: orderIds, violations: res.violations.length, missing: missing, notes: res.notes.length };
+  });
+  scored.sort(function (a, b) {
+    return (a.violations - b.violations) || (a.missing - b.missing) || (a.notes - b.notes);
+  });
+
+  /* 見比べやすいよう、互いに違うパターンを優先して最大5件 */
+  var picked = [];
+  scored.forEach(function (cand) {
+    if (picked.length >= 5) return;
+    var tooSimilar = picked.some(function (pk) {
+      var diff = 0;
+      cand.orderIds.forEach(function (id, i) { if (pk.orderIds[i] !== id) diff += 1; });
+      return diff < 2;
+    });
+    if (!tooSimilar || picked.length === 0) picked.push(cand);
+  });
+  scored.forEach(function (cand) {
+    if (picked.length >= 5) return;
+    if (picked.indexOf(cand) === -1) picked.push(cand);
+  });
+  patterns = picked;
+
+  acts = picked[0].orderIds.map(function (id) { return byId[id]; });
+  var result = evaluate(acts);
+  renderAll();
+  if (fixedConflict) {
+    showToast("固定位置がぶつかっています（例：「絶対最後」が2つ）。できるだけ近い順番にしました");
+  } else if (result.violations.length === 0) {
+    showToast("条件を満たす出番順ができました。他のパターンも下で見比べられます");
+  } else {
+    showToast("一番マシな順番にしました（不足 " + result.violations.length + " 件）。他のパターンも見比べられます");
+  }
+  el("resultCard").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* 適性・ペア希望を反映して裏方担当を自動割り当てする */
+function autoAssignCrew(rebuild) {
+  if (!acts.length) { showToast("演目がまだありません"); return; }
+  if (!roles.length) { showToast("役割がまだありません"); return; }
+  if (!members.length) { showToast("メンバーがまだいません"); return; }
+  var st = settings();
+  var timing = {};
+  evaluate(acts).actRows.forEach(function (row) { timing[row.act.id] = row; });
+  if (rebuild) {
+    acts.forEach(function (act) { roles.forEach(function (r) { act.crew[r.key] = emptyCrewSlots(r); }); });
+  }
+  var workload = {};
+  members.forEach(function (m) { workload[m] = 0; });
+  acts.forEach(function (act) {
+    roles.forEach(function (r) {
+      crewNames(act, r).forEach(function (v) { workload[v] = (workload[v] || 0) + 1; });
+    });
+  });
+  var assigned = 0, unfilled = 0;
+  acts.forEach(function (act) {
+    var row = timing[act.id];
+    roles.forEach(function (r) {
+      var slots = crewSlots(act, r);
+      slots.forEach(function (current, slotIdx) {
+      if (current) return;
+      var best = null, bestScore = -Infinity;
+      members.forEach(function (m, mi) {
+        if (act.performers.indexOf(m) !== -1) return;
+        if (crewPersons(act).indexOf(m) !== -1) return;
+        var level = aptLevel(r.key, m);
+        if (level === "ng") return;
+        var blocked = false;
+        exceptions.forEach(function (ex) {
+          if (ex.member !== m || !row) return;
+          var t = parseTime(ex.time);
+          if (t === null) return;
+          if (ex.kind === "late" && row.start < t) blocked = true;
+          if (ex.kind === "early" && row.end > t) blocked = true;
+        });
+        if (blocked) return;
+        var score = level === "best" ? 100 : level === "ok" ? 60 : 10;
+        score -= (workload[m] || 0) * 15;
+        score -= mi * 0.01;
+        var crewNow = crewPersons(act);
+        var emptySlots = -1; /* 今埋めようとしている枠を除いた空き枠の数 */
+        roles.forEach(function (rr) {
+          crewSlots(act, rr).forEach(function (v) { if (!v) emptySlots += 1; });
+        });
+        pairs.forEach(function (pr) {
+          var partner = pr.a === m ? pr.b : pr.b === m ? pr.a : null;
+          if (!partner) return;
+          if (pr.kind === "avoid") {
+            if (crewNow.indexOf(partner) !== -1) blocked = true;
+            return;
+          }
+          if (pr.roleKey && pr.roleKey !== r.key) {
+            var prRole = roleByKey(pr.roleKey);
+            if (!prRole || crewNames(act, prRole).indexOf(partner) === -1) return;
+          }
+          if (crewNow.indexOf(partner) !== -1) score += 80;
+          else if (emptySlots > 0 && act.performers.indexOf(partner) === -1) score += 20;
+        });
+        if (blocked) return;
+        /* 前後の出番と間隔が足りない人は後回し */
+        if (row) {
+          acts.forEach(function (other) {
+            if (other.id === act.id) return;
+            var orow = timing[other.id];
+            if (!orow || involved(other).indexOf(m) === -1) return;
+            var gap = orow.end <= row.start ? row.start - orow.end : row.end <= orow.start ? orow.start - row.end : -1;
+            if (gap < st.gap) score -= 70;
+          });
+        }
+        if (score > bestScore) { bestScore = score; best = m; }
+      });
+      if (best) {
+        slots[slotIdx] = best;
+        workload[best] = (workload[best] || 0) + 1;
+        assigned += 1;
+      } else {
+        unfilled += 1;
+      }
+      });
+    });
+  });
+  renderAll();
+  if (!assigned && !unfilled) showToast("空いている役割はありませんでした");
+  else if (unfilled) showToast(assigned + "件を割り当てました。" + unfilled + "件は適任者（×以外・兼任なし）がいなくて空きのままです");
+  else showToast(assigned + "件を割り当てました。適性とペア希望を反映しています");
+}
+
+/* ---------- 描画 ---------- */
+var communityTabsEl = el("communityTabs");
+var memberChipsEl = el("memberChips");
+var roleChipsEl = el("roleChips");
+var actListEl = el("actList");
+var breakListEl = el("breakList");
+var ttListEl = el("ttList");
+var verdictEl = el("verdict");
+var peopleListEl = el("peopleList");
+
+function renderCommunities() {
+communityTabsEl.innerHTML = communities.map(function (c) {
+var active = c.id === currentId;
+return '<button type="button" role="tab" aria-selected="' + active + '" class="community-tab' + (active? " active": "") + '" data-community="' + c.id + '">' +
+esc(c.name) + '<span class="count">' + c.members.length + "人・" + c.events.length + "イベント</span></button>";
+}).join("");
+}
+
+function renderEvents() {
+  var comm = currentCommunity();
+  var box = el("eventTabs");
+  if (!comm || !box) return;
+  box.innerHTML = comm.events.map(function (ev, i) {
+    var active = ev.id === comm.currentEventId;
+    var label = ev.settings.eventName || ("イベント" + (i + 1));
+    return '<button type="button" role="tab" aria-selected="' + active + '" class="event-tab' + (active ? " active" : "") + '" data-event="' + ev.id + '">' +
+      esc(label) + '<span class="count">' + ev.acts.length + "演目</span></button>";
+  }).join("");
+}
+
+function renderExceptions() {
+  var sel = el("exMember");
+  if (sel) {
+    var prev = sel.value;
+    sel.innerHTML = members.length
+      ? members.map(function (m) { return '<option value="' + esc(m) + '">' + esc(m) + "</option>"; }).join("")
+      : '<option value="">先にメンバーを登録</option>';
+    if (members.indexOf(prev) !== -1) sel.value = prev;
+  }
+  var box = el("exceptionList");
+  if (!box) return;
+  if (!exceptions.length) {
+    box.innerHTML = '<p class="empty">例外はまだありません。遅れて来る人・早く帰る人がいれば追加してください。</p>';
+    return;
+  }
+  box.innerHTML = exceptions.map(function (ex) {
+    return '<div class="exception-row"><span class="grow">' + esc(exceptionLabel(ex)) + "</span>" +
+      '<button type="button" class="icon-btn danger" data-exception-del="' + ex.id + '" aria-label="この例外を削除">×</button></div>';
+  }).join("");
+}
+
+function renderPatterns() {
+  var box = el("patternBox");
+  if (!box) return;
+  var valid = (patterns || []).filter(function (pt) {
+    return pt.orderIds && pt.orderIds.length === acts.length &&
+      pt.orderIds.every(function (id) { return acts.some(function (a) { return a.id === id; }); });
+  });
+  if (!valid.length) { box.innerHTML = ""; return; }
+  var currentKey = acts.map(function (a) { return a.id; }).join(",");
+  var byId = {};
+  acts.forEach(function (a) { byId[a.id] = a; });
+  var names = ["A", "B", "C", "D", "E"];
+  box.innerHTML = '<div class="pattern-box"><h3>他のパターンも見比べる</h3>' +
+    '<p class="hint" style="margin:0">条件の満たし具合がいい順です。気に入った順番をそのまま適用できます。</p>' +
+    '<div class="pattern-list">' +
+    valid.map(function (pt, i) {
+      var isCurrent = pt.orderIds.join(",") === currentKey;
+      var badge = pt.violations === 0
+        ? '<span class="badge">✓ 条件クリア</span>'
+        : '<span class="badge ng">不足 ' + pt.violations + "件</span>";
+      var orderText = pt.orderIds.map(function (id, j) {
+        return (j + 1) + ". " + (byId[id].title || "（無題）");
+      }).join("　→　");
+      return '<div class="pattern-item' + (isCurrent ? " current" : "") + '">' +
+        '<div class="p-head"><strong>パターン' + names[i] + "</strong>" + badge +
+        (isCurrent
+          ? '<span class="badge">今の順番</span>'
+          : '<button type="button" class="btn small teal" data-pattern="' + i + '">この順番にする</button>') +
+        "</div>" +
+        '<div class="p-order">' + esc(orderText) + "</div></div>";
+    }).join("") +
+    "</div>" +
+    '<button type="button" class="btn small" id="morePatternsBtn" style="margin-top:10px">別のパターンも探す</button></div>';
+  var more = el("morePatternsBtn");
+  if (more) more.addEventListener("click", autoOrder);
+}
+
+function renderAptitudes() {
+  var roleSel = el("aptRoleSelect");
+  if (!roleSel) return;
+  var prevRole = roleSel.value;
+  roleSel.innerHTML = roles.length
+    ? roles.map(function (r) { return '<option value="' + r.key + '">' + esc(roleLabelWithCount(r)) + "</option>"; }).join("")
+    : '<option value="">先に役割を追加</option>';
+  if (roles.some(function (r) { return r.key === prevRole; })) roleSel.value = prevRole;
+  var roleKey = roleSel.value;
+  var chips = el("aptChips");
+  if (!roles.length) chips.innerHTML = '<span class="empty">役割を追加すると、適性を設定できます。</span>';
+  else if (!members.length) chips.innerHTML = '<span class="empty">先にメンバーを登録してください。</span>';
+  else chips.innerHTML = members.map(function (m) {
+    var level = aptLevel(roleKey, m);
+    return '<button type="button" class="apt-chip' + (level ? " " + level : "") + '" data-apt-member="' + esc(m) + '" aria-label="' + esc(m) + "：" + aptLabel(level) + '（タップで切り替え）">' +
+      esc(m) + '<span class="mark">' + (aptMark(level) || "−") + "</span></button>";
+  }).join("");
+  var summaryRows = [];
+  roles.forEach(function (r) {
+    var groups = { best: [], ok: [], ng: [] };
+    members.forEach(function (m) {
+      var level = aptLevel(r.key, m);
+      if (groups[level]) groups[level].push(m);
+    });
+    if (!groups.best.length && !groups.ok.length && !groups.ng.length) return;
+    var parts = [];
+    if (groups.best.length) parts.push("◎ " + groups.best.join("、"));
+    if (groups.ok.length) parts.push("○ " + groups.ok.join("、"));
+    if (groups.ng.length) parts.push("× " + groups.ng.join("、"));
+    summaryRows.push('<div class="row"><b>' + esc(roleLabelWithCount(r)) + "</b>" + esc(parts.join("　／　")) + "</div>");
+  });
+  el("aptSummary").innerHTML = summaryRows.length ? summaryRows.join("") :
+    '<p class="empty">適性はまだ未設定です。司会など、人によって向き不向きがある役割から設定してみてください。</p>';
+
+  ["pairA", "pairB"].forEach(function (id) {
+    var sel = el(id);
+    var prev = sel.value;
+    sel.innerHTML = members.length
+      ? members.map(function (m) { return '<option value="' + esc(m) + '">' + esc(m) + "</option>"; }).join("")
+      : '<option value="">先にメンバーを登録</option>';
+    if (members.indexOf(prev) !== -1) sel.value = prev;
+  });
+  if (members.length > 1 && el("pairA").value === el("pairB").value) el("pairB").value = members.filter(function (m) { return m !== el("pairA").value; })[0];
+  var prSel = el("pairRole");
+  var prevPr = prSel.value;
+  prSel.innerHTML = '<option value="">指定なし（どの役割でも）</option>' +
+    roles.map(function (r) { return '<option value="' + r.key + '">' + esc(roleLabelWithCount(r)) + "</option>"; }).join("");
+  if (roles.some(function (r) { return r.key === prevPr; })) prSel.value = prevPr;
+
+  var box = el("pairList");
+  if (!pairs.length) {
+    box.innerHTML = '<p class="empty">ペア希望はまだありません。「このペアで行きたい」があれば追加してください。</p>';
+    return;
+  }
+  box.innerHTML = pairs.map(function (pr) {
+    return '<div class="pair-row' + (pr.kind === "avoid" ? " avoid" : "") + '"><span class="grow">' + esc(pairLabel(pr)) + "</span>" +
+      '<button type="button" class="icon-btn danger" data-pair-del="' + pr.id + '" aria-label="このペア希望を削除">×</button></div>';
+  }).join("");
+}
+
+function renderMembers() {
+var summary = el("memberSummary");
+if (summary) {
+  summary.textContent = acts.length
+    ? "このイベントの出演者は" + uniquePerformers().length + "人、裏方担当は" + uniqueCrew().length + "人です（兼任する人は両方に数えます）。"
+    : "";
+}
+if (!members.length) {
+memberChipsEl.innerHTML = '<span class="empty">まだメンバーがいません。名前を追加してください。</span>';
+return;
+}
+memberChipsEl.innerHTML = members.map(function (m) {
+return '<span class="member-chip">' + esc(m) +
+'<button type="button" data-remove-member="' + esc(m) + '" aria-label="' + esc(m) + 'を削除">×</button></span>';
+}).join("");
+}
+
+function renderRoles() {
+if (!roles.length) {
+roleChipsEl.innerHTML = '<span class="empty">役割がありません。必要な役割を追加してください。</span>';
+return;
+}
+roleChipsEl.innerHTML = roles.map(function (r) {
+var opts = "";
+for (var n = 1; n <= MAX_ROLE_COUNT; n++) {
+  opts += '<option value="' + n + '"' + (roleCount(r) === n ? " selected" : "") + ">" + n + "人</option>";
+}
+return '<div class="role-row"><span class="role-name">' + esc(r.label) + "</span>" +
+'<label>必要人数 <select data-role-count="' + r.key + '" aria-label="役割「' + esc(r.label) + '」の必要人数">' + opts + "</select></label>" +
+'<button type="button" class="icon-btn danger" data-remove-role="' + r.key + '" aria-label="役割「' + esc(r.label) + '」を削除">×</button></div>';
+}).join("");
+}
+
+function renderBreaks() {
+if (!breaks.length) {
+breakListEl.innerHTML = '<p class="empty">休憩はまだありません。</p>';
+return;
+}
+breakListEl.innerHTML = breaks.map(function (b) {
+return '<div class="break-row">' +
+'<input type="number" min="1" max="99" step="1" value="' + b.after + '" data-break-after="' + b.id + '" aria-label="何番目の演目のあとか" />' +
+"<span>番目の演目のあとに</span>" +
+'<input type="text" value="' + esc(b.label || "休憩") + '" data-break-label="' + b.id + '" aria-label="休憩の名前" />' +
+'<input type="number" min="0" max="180" step="1" value="' + b.minutes + '" data-break-minutes="' + b.id + '" aria-label="休憩時間（分）" />' +
+"<span>分</span>" +
+'<button type="button" class="icon-btn danger" data-break-del="' + b.id + '" aria-label="この休憩を削除">×</button>' +
+"</div>";
+}).join("");
+}
+
+function renderGenreManager() {
+  var box = el("customGenreChips");
+  if (!box) return;
+  if (!customGenres.length) {
+    box.innerHTML = '<span class="empty">追加したジャンルはまだありません。</span>';
+    return;
+  }
+  box.innerHTML = customGenres.map(function (g) {
+    return '<span class="custom-genre-chip">' + esc(g) +
+      '<button type="button" data-remove-genre="' + esc(g) + '" aria-label="ジャンル「' + esc(g) + '」を削除">×</button></span>';
+  }).join("");
+}
+
+function renderActs() {
+if (!acts.length) {
+actListEl.innerHTML = '<p class="empty">まだ演目がありません。「演目を追加」から作ってください。</p>';
+return;
+}
+actListEl.innerHTML = acts.map(function (act, idx) {
+var perfChips = members.length? members.map(function (m) {
+var on = act.performers.indexOf(m)!== -1;
+return '<button type="button" class="perf-chip' + (on? " on": "") + '" data-act="' + act.id + '" data-perf="' + esc(m) + '" aria-pressed="' + on + '">' + esc(m) + "</button>";
+}).join(""): '<span class="empty">先にメンバーを登録してください</span>';
+
+var genreChips = allGenres().map(function (g) {
+var on = (act.genres || []).indexOf(g) !== -1;
+var customCls = customGenres.indexOf(g) !== -1 ? " custom" : "";
+return '<button type="button" class="perf-chip genre-chip' + customCls + (on ? " on" : "") + '" data-act="' + act.id + '" data-genre="' + esc(g) + '" aria-pressed="' + on + '">' + esc(g) + "</button>";
+}).join("");
+var genreAddRow = '<div class="genre-add-row">' +
+'<input class="genre-add-input" type="text" maxlength="30" data-act="' + act.id + '" placeholder="新しいジャンル名（例：アクロバット）" aria-label="この演目に追加する新しいジャンル名" autocomplete="off" />' +
+'<button type="button" class="btn small" data-add-genre="' + act.id + '">＋ ジャンルを追加</button></div>';
+var genreOtherInput = (act.genres || []).indexOf("その他") !== -1
+  ? '<input class="genre-other" type="text" data-act="' + act.id + '" value="' + esc(act.genreOther || "") + '" placeholder="その他のジャンル名（例：アクロバット）" aria-label="その他のジャンル名" />'
+  : "";
+var crewSelects = roles.length? roles.map(function (r) {
+return crewSlots(act, r).map(function (current, slotIdx) {
+var opts = '<option value="">未定</option>' + members.map(function (m) {
+var level = aptLevel(r.key, m);
+var suffix = level === "best" ? " ◎向いてる" : level === "ok" ? " ○OK" : level === "ng" ? " ×やめとく" : "";
+return '<option value="' + esc(m) + '"' + (current === m? " selected": "") + ">" + esc(m + suffix) + "</option>";
+}).join("");
+var ngClass = current && aptLevel(r.key, current) === "ng" ? ' class="crew-ng"' : "";
+var slotLabel = roleCount(r) > 1 ? r.label + " " + (slotIdx + 1) + "人目" : r.label;
+var selectId = "crew-" + act.id + "-" + r.key + "-" + slotIdx;
+return '<div class="crew-field"><label for="' + selectId + '">' + esc(slotLabel) + "</label>" +
+'<select id="' + selectId + '"' + ngClass + ' data-act="' + act.id + '" data-role="' + r.key + '" data-slot="' + slotIdx + '">' + opts + "</select></div>";
+}).join("");
+}).join(""): '<span class="empty">役割がありません。上の「役割」で追加してください。</span>';
+
+return '<article class="act-card">' +
+'<div class="act-top">' +
+'<span class="act-index">' + (idx + 1) + "</span>" +
+'<input class="act-title" type="text" data-act="' + act.id + '" value="' + esc(act.title) + '" placeholder="演目名" aria-label="演目名" />' +
+'<button type="button" class="icon-btn" data-move="' + act.id + ':-1" aria-label="上へ">↑</button>' +
+'<button type="button" class="icon-btn" data-move="' + act.id + ':1" aria-label="下へ">↓</button>' +
+'<button type="button" class="icon-btn" data-dup="' + act.id + '" aria-label="複製">⧉</button>' +
+'<button type="button" class="icon-btn danger" data-del="' + act.id + '" aria-label="削除">×</button>' +
+"</div>" +
+'<div class="act-meta"><span class="dur">演目時間 <input class="act-min" type="number" min="1" max="180" step="1" data-act="' + act.id + '" value="' + act.minutes + '" aria-label="演目時間（分）" /> 分</span></div>' +
+'<p class="perf-label">ジャンル（タップで選択・複数可）</p><div class="perf-chips">' + genreChips + "</div>" + genreOtherInput + genreAddRow +
+'<p class="perf-label">出演者<span class="count-badge">' + act.performers.length + '人</span>（タップで選択）</p><div class="perf-chips">' + perfChips + "</div>" +
+(roles.length ? '<p class="perf-label">裏方<span class="count-badge crew">' + crewFilledCount(act) + "/" + crewNeededCount() + '人</span></p>' : "") +
+'<div class="crew-grid">' + crewSelects + "</div>" +
+'<div class="act-extra">' +
+'<div class="crew-field"><label>順番の希望</label><select data-act="' + act.id + '" data-position-pref aria-label="順番の希望">' +
+[["","指定なし"],["first","絶対最初"],["last","絶対最後"],["early","前半希望"],["late","後半希望"],["fixed","○番目に固定"]].map(function(o){
+  return '<option value="'+o[0]+'"'+((act.positionPref||"")===o[0]?" selected":"")+'>'+o[1]+'</option>';
+}).join("") + "</select></div>" +
+'<div class="crew-field"><label>固定する番目</label><input type="number" min="1" max="99" step="1" data-act="' + act.id + '" data-fixed-pos value="' + (act.fixedPos||"") + '" placeholder="例：3" aria-label="固定する番目" /></div>' +
+'<div class="crew-field"><label>この演目の後の間隔（追加）</label><input type="number" min="0" max="120" step="1" data-act="' + act.id + '" data-after-gap value="' + (act.afterGap||0) + '" aria-label="この演目の後の追加間隔（分）" /></div>' +
+'<div class="crew-field"><label>後の間隔の理由</label><input type="text" data-act="' + act.id + '" data-after-gap-label value="' + esc(act.afterGapLabel||"") + '" placeholder="例：紙吹雪の掃除" aria-label="後の間隔の理由" /></div>' +
+"</div>" +
+'<input class="team-comment" type="text" data-act="' + act.id + '" value="' + esc(act.teamComment || "") + '" placeholder="チームコメント（紹介文・見どころ。タイテ完成後に追加してもOK）" aria-label="チームコメント" />' +
+'<input class="act-note" type="text" data-act="' + act.id + '" value="' + esc(act.note || "") + '" placeholder="MCメモ（紹介・注意事項など、MCボードに載ります）" aria-label="MCメモ" />' +
+"</article>";
+}).join("");
+}
+
+function timetableText(result) {
+var st = result.settings;
+var lines = [];
+lines.push("" + (st.name? " " + st.name: ""));
+var head = [];
+if (st.date) head.push(fmtDate(st.date));
+if (st.venue) head.push(st.venue);
+if (st.communityName) head.push(st.communityName);
+if (head.length) lines.push(head.join(" ／ "));
+var times = [];
+if (st.doors!== null) times.push("開場 " + fmt(st.doors));
+times.push("開演 " + fmt(st.start));
+times.push("終演 " + fmt(result.end) + (st.targetEnd!== null? "（予定 " + fmt(st.targetEnd) + "）": ""));
+lines.push(times.join(" ／ "));
+lines.push("");
+var no = 0;
+result.schedule.forEach(function (row) {
+if (row.type === "break" || row.type === "gap") {
+lines.push("　― " + fmt(row.start) + "〜" + fmt(row.end) + " " + row.label + "（" + row.minutes + "分）―");
+return;
+}
+no += 1;
+var act = row.act;
+lines.push(no + ". " + fmt(row.start) + "〜" + fmt(row.end) + " 「" + (act.title || "（無題）") + "」");
+if (genreLabel(act)) lines.push("　ジャンル：" + genreLabel(act));
+lines.push("　出演（" + act.performers.length + "人）：" + (act.performers.length? act.performers.join("、"): "未設定"));
+var parts = crewParts(act);
+if (parts.length) lines.push("　裏方（" + crewFilledCount(act) + "/" + crewNeededCount() + "人）：" + parts.join(" ／ "));
+if (act.teamComment) lines.push("　チームコメント：" + act.teamComment);
+if (act.note) lines.push("　MCメモ：" + act.note);
+});
+if (exceptions.length) {
+lines.push("");
+lines.push("【例外】");
+exceptions.forEach(function (ex) { lines.push("・" + exceptionLabel(ex)); });
+}
+if (st.supplement) {
+lines.push("");
+lines.push("【補足説明】");
+lines.push(st.supplement);
+}
+if (result.violations.length) {
+lines.push("");
+lines.push("⚠ 条件を満たしていない箇所");
+result.violations.forEach(function (v) {
+lines.push("・" + (v.message || (v.person + "：「" + v.fromTitle + "」→「" + v.toTitle + "」が " + v.gap + " 分（" + v.missing + "分不足）")));
+});
+}
+return lines.join("\n");
+}
+
+function renderResult() {
+var result = evaluate(acts);
+renderPatterns();
+scheduleCommitHistory();
+el("statMembers").textContent = members.length;
+el("statMembersLbl").textContent = "メンバー（出演 " + uniquePerformers().length + "人）";
+el("statActs").textContent = acts.length;
+var runtime = acts.length? result.end - result.settings.start: 0;
+el("statRuntime").textContent = runtime + "分";
+el("statConflicts").textContent = result.violations.length;
+el("statConflictBox").classList.toggle("alert", result.violations.length > 0);
+
+updateOutputGuide();
+var lineBtn = el("lineBtn");
+if (acts.length) {
+lineBtn.href = "https://line.me/R/msg/text/?" + encodeURIComponent(timetableText(result));
+lineBtn.removeAttribute("aria-disabled");
+} else {
+lineBtn.href = "#resultCard";
+}
+
+if (!acts.length) {
+verdictEl.innerHTML = '<div class="verdict"><strong>演目がまだありません</strong>演目を追加すると、ここにタイムテーブルが表示されます。</div>';
+ttListEl.innerHTML = "";
+el("ttTotal").innerHTML = "";
+peopleListEl.innerHTML = '<p class="empty">演目を追加すると表示されます。</p>';
+return;
+}
+
+if (result.violations.length === 0 && result.notes.length === 0) {
+verdictEl.innerHTML = '<div class="verdict ok"><strong>✓ 条件クリア</strong>間隔・固定位置・例外（遅刻/早退）・適性（×の担当なし）の条件をすべて満たしています。</div>';
+} else {
+var html = '<div class="verdict ng"><strong>' + (result.violations.length? "⚠ 条件を満たしていない箇所があります（" + result.violations.length + "件）": "⚠ 確認ポイントがあります") + "</strong><ul>";
+result.violations.forEach(function (v) {
+html += v.message ? "<li>" + esc(v.message) + "</li>"
+  : "<li><b>" + esc(v.person) + "</b> さん：「" + esc(v.fromTitle) + "」→「" + esc(v.toTitle) + "」の間が " + v.gap + " 分しかなく、<b>" + v.missing + " 分足りません</b></li>";
+});
+result.notes.forEach(function (n) { html += "<li>" + esc(n) + "</li>";});
+html += "</ul></div>";
+verdictEl.innerHTML = html;
+}
+
+var no = 0;
+ttListEl.innerHTML = result.schedule.map(function (row) {
+if (row.type === "gap") {
+return '<li class="tt-row gap">' +
+'<div class="tt-time">' + fmt(row.start) + "<small>〜 " + fmt(row.end) + "</small></div>" +
+'<div><div class="tt-name">' + esc(row.label) + '</div><div class="tt-people">転換込み ' + row.minutes + "分（追加 " + row.extra + "分）</div></div>" +
+"<div></div></li>";
+}
+if (row.type === "break") {
+return '<li class="tt-row break">' +
+'<div class="tt-time">' + fmt(row.start) + "<small>〜 " + fmt(row.end) + "</small></div>" +
+'<div><div class="tt-name">' + esc(row.label) + '</div><div class="tt-people">' + row.minutes + "分</div></div>" +
+"<div></div></li>";
+}
+no += 1;
+var act = row.act;
+var parts = crewParts(act);
+var peopleHtml = "<b>出演 " + act.performers.length + "人</b> " + (act.performers.length? act.performers.map(esc).join("、"): "未設定");
+if (roles.length) {
+  peopleHtml += "<br><b>裏方 " + crewFilledCount(act) + "/" + crewNeededCount() + "人</b> " +
+    (parts.length ? parts.map(esc).join(" ／ ") : "未定");
+}
+var noteHtml = act.note? '<div class="tt-note">MCメモ：' + esc(act.note) + "</div>": "";
+if (act.teamComment) noteHtml += '<div class="tt-comment">' + esc(act.teamComment) + "</div>";
+var genreBadges = actGenres(act).map(function (g) { return '<span class="badge genre">' + esc(g) + "</span>"; }).join("");
+var prefLabel = positionPrefLabel(act);
+if (prefLabel) peopleHtml += ' <span class="badge">' + esc(prefLabel) + "</span>";
+return '<li class="tt-row">' +
+'<div class="tt-time">' + fmt(row.start) + "<small>〜 " + fmt(row.end) + "</small></div>" +
+'<div><div class="tt-name"><span class="no">' + no + ".</span>" + esc(act.title || "（無題）") + genreBadges + '</div><div class="tt-people">' + peopleHtml + "</div>" + noteHtml + "</div>" +
+'<div class="tt-move">' +
+'<button type="button" class="icon-btn" data-move="' + act.id + ':-1" aria-label="上へ">↑</button>' +
+'<button type="button" class="icon-btn" data-move="' + act.id + ':1" aria-label="下へ">↓</button>' +
+"</div></li>";
+}).join("");
+
+var totalHtml = "<span>開演 " + fmt(result.settings.start) + "</span>" +
+"<span>終演 " + fmt(result.end) + "（全" + runtime + "分）</span>";
+if (result.settings.targetEnd!== null) {
+var diff = result.end - result.settings.targetEnd;
+if (diff > 0) totalHtml += '<span class="over">予定より ' + diff + "分オーバー</span>";
+else if (diff < 0) totalHtml += '<span class="under">予定より ' + (-diff) + "分早い</span>";
+else totalHtml += '<span class="under">予定どおり</span>';
+}
+el("ttTotal").innerHTML = totalHtml;
+
+if (!members.length) {
+peopleListEl.innerHTML = '<p class="empty">メンバーを登録すると表示されます。</p>';
+return;
+}
+peopleListEl.innerHTML = members.map(function (m) {
+var mine = result.actRows.filter(function (row) { return involved(row.act).indexOf(m)!== -1;});
+if (!mine.length) return '<div class="person-block"><h3>' + esc(m) + '</h3><p class="empty">担当はまだありません。</p></div>';
+var lines = mine.map(function (row, i) {
+var gapHtml = "";
+if (i > 0) {
+var gap = row.start - mine[i - 1].end;
+var short = gap < result.settings.gap;
+gapHtml = '<span class="gap-chip' + (short? " short": "") + '">間隔 ' + gap + "分" + (short? "（不足）": "") + "</span>";
+}
+return '<div class="person-line"><span class="what">' + fmt(row.start) + " 「" + esc(row.act.title || "（無題）") + "」 " + rolesOf(row.act, m).join("・") + "</span>" + gapHtml + "</div>";
+}).join("");
+return '<div class="person-block"><h3>' + esc(m) + "</h3>" + lines + "</div>";
+}).join("");
+}
+
+function renderAll() {
+syncSettingsFromDom();
+renderCommunities();
+renderEvents();
+renderMembers();
+renderRoles();
+renderAptitudes();
+renderBreaks();
+renderExceptions();
+renderGenreManager();
+renderActs();
+renderResult();
+commitHistory();
+}
+
+/* ---------- 出力（MCボードPDF / ポスター画像） ---------- */
+var FONT = "'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif";
+
+function wrapLines(ctx, text, maxWidth) {
+  var lines = [];
+  String(text).split("\n").forEach(function (paragraph) {
+    if (!paragraph) { lines.push(""); return; }
+    var line = "";
+    for (var i = 0; i < paragraph.length; i++) {
+      var ch = paragraph[i];
+      if (ctx.measureText(line + ch).width > maxWidth && line) {
+        lines.push(line);
+        line = ch;
+      } else {
+        line += ch;
+      }
+    }
+    if (line) lines.push(line);
+  });
+  return lines.length ? lines : [""];
+}
+
+function downloadBlob(blob, filename) {
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+}
+
+function safeFilename(name, fallback) {
+  var cleaned = String(name || "")
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/^\.+/, "")
+    .trim()
+    .slice(0, 60)
+    .trim();
+  return cleaned || fallback;
+}
+
+/* 出力ファイル名はイベント名を先頭に付ける（例：冬の発表会_MCボード.pdf） */
+function eventBaseName() {
+  return safeFilename(settings().name, "タイムテーブル");
+}
+function outputFilenames() {
+  var base = eventBaseName();
+  return {
+    base: base,
+    pdf: base + "_MCボード.pdf",
+    mcImage: base + "_MCボード.jpg",
+    poster: base + "_ポスター.png",
+    hasEventName: !!settings().name
+  };
+}
+
+function platformKind() {
+  var ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "ios";
+  if (/Android/.test(ua)) return "android";
+  return "pc";
+}
+
+/* 共有画面（写真アプリ／ファイルアプリへの保存）に対応しているか */
+var fileShareSupport = null;
+function canShareFiles(files) {
+  try {
+    if (!navigator.share || !navigator.canShare || typeof File === "undefined") return false;
+    if (files) return navigator.canShare({ files: files });
+    if (fileShareSupport === null) {
+      var probe = [
+        new File(["x"], "probe.png", { type: "image/png" }),
+        new File(["x"], "probe.pdf", { type: "application/pdf" })
+      ];
+      fileShareSupport = navigator.canShare({ files: [probe[0]] }) || navigator.canShare({ files: [probe[1]] });
+    }
+    return fileShareSupport;
+  } catch (err) {
+    return false;
+  }
+}
+
+function downloadDestinationText(kind) {
+  var platform = platformKind();
+  if (platform === "ios") {
+    return "保存先は「ファイル」アプリの「ダウンロード」フォルダです（Safariの場合はアドレスバー横のダウンロード一覧からも開けます）。" +
+      (kind === "image" ? "写真アプリに入れたいときは、下のプレビュー画像を長押しして「写真に保存」を選んでください。" : "");
+  }
+  if (platform === "android") {
+    return "保存先は端末の「ダウンロード」フォルダです（ファイルアプリやChromeのダウンロード一覧から開けます）。" +
+      (kind === "image" ? "写真アプリ（ギャラリー）にも表示されることがあります。表示されないときは、下のプレビュー画像を長押しして保存してください。" : "");
+  }
+  return "保存先はブラウザの「ダウンロード」フォルダです。" +
+    (kind === "image" ? "スマホの写真アプリに入れたいときは、このページをスマホで開いて保存してください。" : "");
+}
+
+/* 出力エリアに、ファイル名と保存先を常時表示する */
+function updateOutputGuide() {
+  var guide = el("outputGuide");
+  if (!guide) return;
+  var names = outputFilenames();
+  var nameNote = names.hasEventName
+    ? "ファイル名はイベント名で保存されます。"
+    : "イベント名が未入力のため、ファイル名は「タイムテーブル」で保存されます。上のイベント設定でイベント名を入れると、その名前で保存されます。";
+  var destNote;
+  if (canShareFiles()) {
+    destNote = "保存ボタンを押すと共有画面が開きます。画像は「画像を保存」を選ぶと<strong>写真アプリ</strong>に、PDFは「ファイルに保存」を選ぶと<strong>ファイルアプリ</strong>に入ります。";
+  } else if (platformKind() === "ios") {
+    destNote = "保存先は「ファイル」アプリの「ダウンロード」フォルダです。画像を<strong>写真アプリ</strong>に入れたいときは、保存後に表示されるプレビュー画像を長押しして「写真に保存」を選んでください。";
+  } else if (platformKind() === "android") {
+    destNote = "保存先は端末の「ダウンロード」フォルダです。画像は写真アプリ（ギャラリー）にも表示されることがあります。";
+  } else {
+    destNote = "保存先はブラウザの「ダウンロード」フォルダです。スマホで開くと、画像を写真アプリに保存できます。";
+  }
+  guide.innerHTML =
+    "<p>" + nameNote + "</p>" +
+    "<p>PDF：<code>" + esc(names.pdf) + "</code><br>" +
+    "MCボード画像：<code>" + esc(names.mcImage) + "</code><br>" +
+    "ポスター：<code>" + esc(names.poster) + "</code></p>" +
+    "<p>" + destNote + "</p>";
+}
+
+function dataUrlToBlob(dataUrl) {
+  var parts = dataUrl.split(",");
+  var mime = (parts[0].match(/:(.*?);/) || [])[1] || "application/octet-stream";
+  var binary = atob(parts[1]);
+  var bytes = new Uint8Array(binary.length);
+  for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+function canvasToBlobSync(canvas, type, quality) {
+  return dataUrlToBlob(canvas.toDataURL(type, quality));
+}
+
+/* 直近の出力（共有のやり直し・ダウンロード・プレビュー用） */
+var lastOutput = null;
+var lastOutputUrls = [];
+
+function showOutputResult(title, guidance, files, kind, previewDataUrls) {
+  var box = el("outputResult");
+  if (!box) return;
+  lastOutputUrls.forEach(function (url) { URL.revokeObjectURL(url); });
+  lastOutputUrls = [];
+  lastOutput = { files: files, kind: kind, previewDataUrls: previewDataUrls || [] };
+
+  var fileList = files.map(function (f) { return "<code>" + esc(f.filename) + "</code>"; }).join("<br>");
+  var preview = "";
+  if (previewDataUrls && previewDataUrls.length) {
+    preview = '<div class="output-preview">' + previewDataUrls.map(function (src, i) {
+      return '<img src="' + src + '" alt="出力プレビュー' + (previewDataUrls.length > 1 ? "（" + (i + 1) + "ページ目）" : "") + '" />';
+    }).join("") + "</div>" +
+      (kind === "image"
+        ? "<p>プレビュー画像を長押し（パソコンでは右クリック）して「写真に保存／画像を保存」を選んでも、写真アプリに保存できます。</p>"
+        : "<p>上の画像は1ページ目のプレビューです。PDF本体はボタンから開けます。</p>");
+  }
+  var pdfLink = "";
+  if (kind === "pdf" && files.length) {
+    var pdfUrl = URL.createObjectURL(files[0].blob);
+    lastOutputUrls.push(pdfUrl);
+    pdfLink = '<a class="btn small" href="' + pdfUrl + '" target="_blank" rel="noopener">PDFを開く</a>';
+  }
+  box.innerHTML =
+    "<h4>" + esc(title) + "</h4>" +
+    "<p>" + fileList + "</p>" +
+    "<p>" + guidance + "</p>" +
+    preview +
+    '<div class="output-result-actions">' +
+      pdfLink +
+      (canShareFiles() ? '<button class="btn small teal" id="outputShareAgainBtn" type="button">共有画面をもう一度開く</button>' : "") +
+      '<button class="btn small" id="outputDownloadBtn" type="button">ダウンロードする</button>' +
+      '<button class="btn small" id="outputCloseBtn" type="button">閉じる</button>' +
+    "</div>";
+  box.hidden = false;
+  box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  var again = el("outputShareAgainBtn");
+  if (again) again.addEventListener("click", function () {
+    if (lastOutput) saveOutputFiles(lastOutput.files, lastOutput.kind, lastOutput.previewDataUrls);
+  });
+  el("outputDownloadBtn").addEventListener("click", function () {
+    if (!lastOutput) return;
+    lastOutput.files.forEach(function (f, i) {
+      setTimeout(function () { downloadBlob(f.blob, f.filename); }, i * 350);
+    });
+    showToast("ダウンロードを開始しました。" + downloadDestinationText(lastOutput.kind));
+  });
+  el("outputCloseBtn").addEventListener("click", function () { box.hidden = true; });
+}
+
+/*
+ * ファイルを保存する。共有画面が使える端末（主にスマホ）では共有画面を開き、
+ * 画像は「画像を保存」で写真アプリ、PDFは「ファイルに保存」でファイルアプリへ。
+ * 使えない端末ではダウンロードし、保存先を画面に表示する。
+ */
+function saveOutputFiles(files, kind, previewDataUrls) {
+  var shareFiles = null;
+  try {
+    if (typeof File !== "undefined") {
+      shareFiles = files.map(function (f) { return new File([f.blob], f.filename, { type: f.blob.type }); });
+    }
+  } catch (err) { shareFiles = null; }
+
+  if (shareFiles && canShareFiles(shareFiles)) {
+    navigator.share({ files: shareFiles, title: files[0].filename }).then(function () {
+      var guidance = kind === "image"
+        ? "共有画面で「画像を保存」を選んだ場合、<strong>写真アプリ</strong>に保存されています。写真アプリでファイル名や最近の項目を確認してください。別のアプリを選んだ場合は、そのアプリ側に保存されています。"
+        : "共有画面で「ファイルに保存」を選んだ場合、<strong>ファイルアプリ</strong>（選んだフォルダ）に保存されています。別のアプリを選んだ場合は、そのアプリ側に保存されています。";
+      showOutputResult("保存先を選べました", guidance, files, kind, previewDataUrls);
+      showToast(kind === "image" ? "写真アプリを確認してください" : "ファイルアプリを確認してください");
+    }).catch(function (err) {
+      if (err && err.name === "AbortError") {
+        showOutputResult("共有をキャンセルしました",
+          "まだ保存されていません。下の「共有画面をもう一度開く」から保存先を選び直すか、「ダウンロードする」で保存できます。" +
+          (kind === "image" ? "プレビュー画像の長押しから「写真に保存」もできます。" : ""),
+          files, kind, previewDataUrls);
+      } else {
+        files.forEach(function (f, i) {
+          setTimeout(function () { downloadBlob(f.blob, f.filename); }, i * 350);
+        });
+        showOutputResult("ダウンロードを開始しました", downloadDestinationText(kind), files, kind, previewDataUrls);
+        showToast("ダウンロードを開始しました");
+      }
+    });
+    return;
+  }
+
+  files.forEach(function (f, i) {
+    setTimeout(function () { downloadBlob(f.blob, f.filename); }, i * 350);
+  });
+  showOutputResult("ダウンロードを開始しました", downloadDestinationText(kind), files, kind, previewDataUrls);
+  showToast("ダウンロードを開始しました");
+}
+
+/* MCボード: A4縦のページ画像を作る */
+function drawMcBoardPages(result) {
+  var W = 1240, H = 1754, M = 72;
+  var st = result.settings;
+  var pages = [];
+  var ctx, canvas, y;
+
+  function newPage() {
+    canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#18211c";
+    ctx.textBaseline = "top";
+    pages.push(canvas);
+    y = M;
+    return ctx;
+  }
+
+  function header(first) {
+    ctx.fillStyle = "#d8491f";
+    ctx.fillRect(M, y, 64, 10);
+    y += 26;
+    ctx.fillStyle = "#18211c";
+    ctx.font = "900 54px " + FONT;
+    var titleLines = wrapLines(ctx, (st.name || "タイムテーブル") + "　MCボード", W - M * 2);
+    titleLines.forEach(function (line) { ctx.fillText(line, M, y); y += 66; });
+    if (first) {
+      var sub = [];
+      if (st.date) sub.push(fmtDate(st.date));
+      if (st.venue) sub.push(st.venue);
+      if (st.communityName) sub.push(st.communityName);
+      if (sub.length) {
+        ctx.font = "700 32px " + FONT;
+        ctx.fillStyle = "#5f6d64";
+        wrapLines(ctx, sub.join("　／　"), W - M * 2).forEach(function (line) { ctx.fillText(line, M, y); y += 42; });
+      }
+      var times = [];
+      if (st.doors !== null) times.push("開場 " + fmt(st.doors));
+      times.push("開演 " + fmt(st.start));
+      times.push("終演 " + fmt(result.end) + (st.targetEnd !== null ? "（予定 " + fmt(st.targetEnd) + "）" : ""));
+      ctx.font = "900 36px " + FONT;
+      ctx.fillStyle = "#087568";
+      ctx.fillText(times.join("　／　"), M, y);
+      y += 54;
+      if (exceptions.length) {
+        ctx.font = "700 29px " + FONT;
+        ctx.fillStyle = "#9a5700";
+        exceptions.forEach(function (ex) {
+          wrapLines(ctx, "例外：" + exceptionLabel(ex), W - M * 2).forEach(function (line) { ctx.fillText(line, M, y); y += 40; });
+        });
+        y += 8;
+      }
+      if (st.supplement) {
+        ctx.font = "700 29px " + FONT;
+        ctx.fillStyle = "#18211c";
+        wrapLines(ctx, "補足：" + st.supplement, W - M * 2).forEach(function (line) { ctx.fillText(line, M, y); y += 40; });
+        y += 8;
+      }
+      if (result.violations.length) {
+        ctx.fillStyle = "#fdecea";
+        var warnLines = ["⚠ 条件を満たしていない箇所が " + result.violations.length + " 件あります"];
+        result.violations.forEach(function (v) {
+          warnLines.push(v.message || (v.person + "：「" + v.fromTitle + "」→「" + v.toTitle + "」が " + v.gap + " 分（" + v.missing + "分不足）"));
+        });
+        ctx.font = "700 28px " + FONT;
+        var wrapped = [];
+        warnLines.forEach(function (l) { wrapped = wrapped.concat(wrapLines(ctx, l, W - M * 2 - 36)); });
+        var boxH = wrapped.length * 38 + 28;
+        ctx.fillRect(M, y, W - M * 2, boxH);
+        ctx.fillStyle = "#b42318";
+        var wy = y + 14;
+        wrapped.forEach(function (line) { ctx.fillText(line, M + 18, wy); wy += 38; });
+        y += boxH + 18;
+      }
+    }
+    ctx.fillStyle = "#18211c";
+    ctx.fillRect(M, y, W - M * 2, 4);
+    y += 22;
+    ctx.font = "800 27px " + FONT;
+    ctx.fillStyle = "#5f6d64";
+    ctx.fillText("時間", M, y);
+    ctx.fillText("演目", M + 250, y);
+    ctx.fillText("出演・裏方 / MCメモ", M + 620, y);
+    y += 44;
+    ctx.fillStyle = "#ccd6ce";
+    ctx.fillRect(M, y, W - M * 2, 2);
+    y += 14;
+  }
+
+  newPage();
+  header(true);
+  var no = 0;
+
+  result.schedule.forEach(function (row) {
+    var isBreak = row.type === "break" || row.type === "gap";
+    if (!isBreak) no += 1;
+    var act = row.act;
+
+    ctx.font = "900 34px " + FONT;
+    var titleText = isBreak ? row.label : no + ". " + (act.title || "（無題）");
+    var titleLines = wrapLines(ctx, titleText, 340);
+
+    var detailLines = [];
+    if (isBreak) {
+      detailLines = [row.minutes + "分"];
+    } else {
+      ctx.font = "400 29px " + FONT;
+      if (genreLabel(act)) detailLines = detailLines.concat(wrapLines(ctx, "ジャンル：" + genreLabel(act), W - M * 2 - 620));
+      detailLines = detailLines.concat(wrapLines(ctx, "出演（" + act.performers.length + "人）：" + (act.performers.length ? act.performers.join("、") : "未設定"), W - M * 2 - 620));
+      var parts = crewParts(act);
+      if (parts.length) detailLines = detailLines.concat(wrapLines(ctx, "裏方（" + crewFilledCount(act) + "/" + crewNeededCount() + "人）：" + parts.join(" ／ "), W - M * 2 - 620));
+      if (act.teamComment) detailLines = detailLines.concat(wrapLines(ctx, "コメント：" + act.teamComment, W - M * 2 - 620));
+      if (act.note) detailLines = detailLines.concat(wrapLines(ctx, "MCメモ：" + act.note, W - M * 2 - 620));
+    }
+    var rowH = Math.max(titleLines.length * 44, detailLines.length * 40, 48) + 26;
+
+    if (y + rowH > H - M - 40) {
+      newPage();
+      header(false);
+    }
+
+    if (isBreak) {
+      ctx.fillStyle = "#fff0d2";
+      ctx.fillRect(M, y - 6, W - M * 2, rowH);
+    }
+    ctx.fillStyle = "#18211c";
+    ctx.font = "900 34px " + FONT;
+    ctx.fillText(fmt(row.start), M, y);
+    ctx.font = "700 28px " + FONT;
+    ctx.fillStyle = "#5f6d64";
+    ctx.fillText("〜 " + fmt(row.end), M, y + 42);
+
+    ctx.font = "900 34px " + FONT;
+    ctx.fillStyle = isBreak ? "#9a5700" : "#18211c";
+    var ty = y;
+    titleLines.forEach(function (line) { ctx.fillText(line, M + 250, ty); ty += 44; });
+
+    ctx.font = "400 29px " + FONT;
+    ctx.fillStyle = "#18211c";
+    var dy = y + 2;
+    detailLines.forEach(function (line) { ctx.fillText(line, M + 620, dy); dy += 40; });
+
+    y += rowH;
+    ctx.fillStyle = "#e3eae4";
+    ctx.fillRect(M, y - 8, W - M * 2, 2);
+  });
+
+  pages.forEach(function (page, i) {
+    var c = page.getContext("2d");
+    c.font = "700 26px " + FONT;
+    c.fillStyle = "#5f6d64";
+    c.textBaseline = "top";
+    var label = (i + 1) + " / " + pages.length;
+    c.fillText(label, W - M - c.measureText(label).width, H - M + 6);
+  });
+
+  return pages;
+}
+
+/* JPEG画像を埋め込んだPDFを組み立てる */
+function canvasesToPdf(canvases) {
+  var images = canvases.map(function (canvas) {
+    var dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    var base64 = dataUrl.split(",")[1];
+    var binary = atob(base64);
+    return { width: canvas.width, height: canvas.height, binary: binary };
+  });
+
+  var objects = [];
+  function addObject(body) { objects.push(body); return objects.length; }
+
+  var catalogId = 1, pagesId = 2;
+  objects[0] = ""; objects[1] = "";
+  var pageIds = [];
+
+  images.forEach(function (img) {
+    var imageId = addObject(
+      "<< /Type /XObject /Subtype /Image /Width " + img.width + " /Height " + img.height +
+      " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + img.binary.length + " >>\nstream\n" +
+      img.binary + "\nendstream"
+    );
+    var content = "q 595.28 0 0 841.89 0 0 cm /Im" + imageId + " Do Q";
+    var contentId = addObject("<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream");
+    var pageId = addObject(
+      "<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 595.28 841.89] " +
+      "/Resources << /XObject << /Im" + imageId + " " + imageId + " 0 R >> >> /Contents " + contentId + " 0 R >>"
+    );
+    pageIds.push(pageId);
+  });
+
+  objects[catalogId - 1] = "<< /Type /Catalog /Pages " + pagesId + " 0 R >>";
+  objects[pagesId - 1] = "<< /Type /Pages /Kids [" + pageIds.map(function (id) { return id + " 0 R"; }).join(" ") + "] /Count " + pageIds.length + " >>";
+
+  var pdf = "%PDF-1.4\n";
+  var offsets = [];
+  objects.forEach(function (body, i) {
+    offsets[i] = pdf.length;
+    pdf += (i + 1) + " 0 obj\n" + body + "\nendobj\n";
+  });
+  var xrefPos = pdf.length;
+  pdf += "xref\n0 " + (objects.length + 1) + "\n";
+  pdf += "0000000000 65535 f \n";
+  offsets.forEach(function (offset) {
+    var s = String(offset);
+    while (s.length < 10) s = "0" + s;
+    pdf += s + " 00000 n \n";
+  });
+  pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R >>\nstartxref\n" + xrefPos + "\n%%EOF";
+
+  var bytes = new Uint8Array(pdf.length);
+  for (var i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+  return new Blob([bytes], { type: "application/pdf" });
+}
+
+/* ポスター / パンフレット用画像 */
+function drawPoster(result, format) {
+  var sizes = {
+    portrait: { w: 1080, h: 1350 },
+    square: { w: 1080, h: 1080 },
+    story: { w: 1080, h: 1920 }
+  };
+  var size = sizes[format] || sizes.portrait;
+  var W = size.w, H = size.h, M = 84;
+  var st = result.settings;
+  var canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext("2d");
+  ctx.textBaseline = "top";
+
+  ctx.fillStyle = "#14201a";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#d8491f";
+  ctx.beginPath();
+  ctx.arc(W - 60, -40, 330, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#087568";
+  ctx.beginPath();
+  ctx.arc(-90, H - 60, 300, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.08)";
+  ctx.beginPath();
+  ctx.arc(W - 60, -40, 430, 0, Math.PI * 2);
+  ctx.fill();
+
+  var y = M + 10;
+  ctx.fillStyle = "#ffb59d";
+  ctx.font = "800 30px " + FONT;
+  ctx.fillText("TIME TABLE", M, y);
+  y += 52;
+
+  ctx.fillStyle = "#ffffff";
+  var titleSize = 92;
+  ctx.font = "900 " + titleSize + "px " + FONT;
+  var titleLines = wrapLines(ctx, st.name || "タイムテーブル", W - M * 2);
+  while (titleLines.length > 3 && titleSize > 52) {
+    titleSize -= 10;
+    ctx.font = "900 " + titleSize + "px " + FONT;
+    titleLines = wrapLines(ctx, st.name || "タイムテーブル", W - M * 2);
+  }
+  titleLines.forEach(function (line) { ctx.fillText(line, M, y); y += titleSize * 1.18; });
+  y += 14;
+
+  var sub = [];
+  if (st.date) sub.push(fmtDate(st.date));
+  if (st.venue) sub.push(st.venue);
+  var times = [];
+  if (st.doors !== null) times.push("開場 " + fmt(st.doors));
+  times.push("開演 " + fmt(st.start));
+  sub.push(times.join(" ／ "));
+  ctx.font = "700 36px " + FONT;
+  ctx.fillStyle = "#cfe3d8";
+  sub.forEach(function (line) {
+    wrapLines(ctx, line, W - M * 2).forEach(function (l) { ctx.fillText(l, M, y); y += 48; });
+  });
+  y += 26;
+  ctx.fillStyle = "#d8491f";
+  ctx.fillRect(M, y, W - M * 2, 5);
+  y += 36;
+
+  var rows = result.schedule;
+  var footerH = 110;
+  var avail = H - footerH - y;
+  var rowH = rows.length ? Math.min(118, avail / rows.length) : 118;
+  var titleFont = Math.max(26, Math.min(42, rowH * 0.42));
+  var subFont = Math.max(20, Math.min(30, rowH * 0.3));
+  var no = 0;
+
+  rows.forEach(function (row) {
+    var isBreak = row.type === "break" || row.type === "gap";
+    if (!isBreak) no += 1;
+    ctx.font = "900 " + Math.round(titleFont * 0.9) + "px " + FONT;
+    ctx.fillStyle = isBreak ? "#ffc65c" : "#ffb59d";
+    ctx.fillText(fmt(row.start), M, y + 2);
+
+    var textX = M + 190;
+    ctx.font = "900 " + Math.round(titleFont) + "px " + FONT;
+    ctx.fillStyle = isBreak ? "#ffc65c" : "#ffffff";
+    var label = isBreak ? row.label + "（" + row.minutes + "分）" : no + ". " + (row.act.title || "（無題）");
+    var lines = wrapLines(ctx, label, W - M - textX);
+    ctx.fillText(lines[0], textX, y);
+
+    if (!isBreak && rowH >= 74 && (row.act.performers.length || genreLabel(row.act))) {
+      ctx.font = "400 " + Math.round(subFont) + "px " + FONT;
+      ctx.fillStyle = "#aebbb2";
+      var subParts = [];
+      if (genreLabel(row.act)) subParts.push(genreLabel(row.act));
+      if (row.act.performers.length) subParts.push(row.act.performers.length + "人：" + row.act.performers.join("、"));
+      var perf = wrapLines(ctx, subParts.join("　／　"), W - M - textX);
+      ctx.fillText(perf[0], textX, y + titleFont * 1.25);
+    }
+    y += rowH;
+  });
+
+  ctx.font = "800 32px " + FONT;
+  ctx.fillStyle = "#ffffff";
+  var footer = st.communityName || "";
+  if (footer) ctx.fillText(footer, M, H - 84);
+
+  return canvas;
+}
+
+/* ---------- イベント ---------- */
+var toastTimer = null;
+function showToast(msg) {
+var toast = el("toast");
+toast.textContent = msg;
+toast.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(function () { toast.classList.remove("show");}, 2800);
+}
+
+function copyText(text, message) {
+function done() { showToast(message);}
+if (navigator.clipboard && navigator.clipboard.writeText) {
+navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done();});
+} else {
+fallbackCopy(text);
+done();
+}
+}
+function fallbackCopy(text) {
+var ta = document.createElement("textarea");
+ta.value = text;
+ta.style.position = "fixed";
+ta.style.opacity = "0";
+document.body.appendChild(ta);
+ta.select();
+try { document.execCommand("copy");} catch (err) { /* noop */}
+document.body.removeChild(ta);
+}
+
+function addMembers(names) {
+var added = 0;
+names.forEach(function (n) {
+n = n.trim();
+if (n && members.indexOf(n) === -1) { members.push(n); added += 1;}
+});
+return added;
+}
+
+function findAct(id) {
+for (var i = 0; i < acts.length; i++) if (acts[i].id === id) return acts[i];
+return null;
+}
+function moveAct(id, dir) {
+var idx = -1;
+acts.forEach(function (a, i) { if (a.id === id) idx = i;});
+var j = idx + dir;
+if (idx < 0 || j < 0 || j >= acts.length) return;
+var tmp = acts[idx]; acts[idx] = acts[j]; acts[j] = tmp;
+renderAll();
+}
+
+/* コミュニティ操作 */
+communityTabsEl.addEventListener("click", function (e) {
+var tab = e.target.closest("[data-community]");
+if (!tab) return;
+syncSettingsFromDom();
+loadCommunity(tab.getAttribute("data-community"));
+var comm = currentCommunity();
+showToast("「" + comm.name + "」に切り替えました");
+});
+
+el("renameCommunityBtn").addEventListener("click", function () {
+var name = el("communityNameInput").value.trim();
+if (!name) { showToast("コミュニティ名を入力してください"); return;}
+currentCommunity().name = name;
+renderAll();
+showToast("名前を変更しました");
+});
+
+el("addCommunityBtn").addEventListener("click", function () {
+syncSettingsFromDom();
+var name = el("communityNameInput").value.trim();
+var comm = makeCommunity(name && name!== currentCommunity().name? name: "新しいコミュニティ");
+communities.push(comm);
+loadCommunity(comm.id);
+showToast("コミュニティを追加しました。メンバーと役割を登録してください");
+el("memberInput").focus();
+});
+
+el("dupCommunityBtn").addEventListener("click", function () {
+syncSettingsFromDom();
+var src = currentCommunity();
+var copy = JSON.parse(JSON.stringify(src));
+copy.id = nextId("comm");
+copy.name = src.name + "（複製）";
+var idMap = {};
+copy.events.forEach(function (ev) {
+  var oldId = ev.id;
+  ev.id = nextId("event");
+  idMap[oldId] = ev.id;
+  ev.acts.forEach(function (act) { act.id = nextId("act"); });
+  ev.settings.breaks.forEach(function (b) { b.id = nextId("break"); });
+  (ev.exceptions || []).forEach(function (ex) { ex.id = nextId("ex"); });
+  (ev.pairs || []).forEach(function (pr) { pr.id = nextId("pair"); });
+  ev.patterns = [];
+});
+copy.currentEventId = idMap[src.currentEventId] || copy.events[0].id;
+communities.push(copy);
+loadCommunity(copy.id);
+showToast("複製しました。メンバーとイベントを引き継いでいます");
+});
+
+el("deleteCommunityBtn").addEventListener("click", function () {
+if (communities.length <= 1) { showToast("最後の1つは削除できません"); return;}
+var name = currentCommunity().name;
+askConfirm("本当に削除しますか？",
+  "コミュニティ「" + name + "」と、その中のイベント・演目をすべて削除します。削除後は「元に戻す」で戻せます。",
+  "削除する", function () {
+    historyPast.push(snapshotState());
+    historyFuture = [];
+    communities = communities.filter(function (c) { return c.id !== currentId; });
+    loadCommunity(communities[0].id);
+    showToast("「" + name + "」を削除しました");
+  });
+});
+
+/* イベントタブ操作 */
+el("eventTabs").addEventListener("click", function (e) {
+  var tab = e.target.closest("[data-event]");
+  if (!tab) return;
+  syncSettingsFromDom();
+  loadCommunity(currentId, tab.getAttribute("data-event"));
+  var ev = currentEvent();
+  showToast("イベント「" + (ev.settings.eventName || "無題") + "」に切り替えました");
+});
+el("addEventBtn").addEventListener("click", function () {
+  syncSettingsFromDom();
+  var comm = currentCommunity();
+  var ev = makeEvent();
+  /* 役割は今のイベントから引き継ぐ（名前と人数） */
+  ev.roles = makeRoles(roles.map(function (r) { return { label: r.label, count: roleCount(r) }; }));
+  var newKeyByLabel = {};
+  ev.roles.forEach(function (r) { newKeyByLabel[r.label] = r.key; });
+  roles.forEach(function (r) {
+    if (aptitudes[r.key] && newKeyByLabel[r.label]) {
+      ev.aptitudes[newKeyByLabel[r.label]] = JSON.parse(JSON.stringify(aptitudes[r.key]));
+    }
+  });
+  ev.pairs = pairs.map(function (pr) {
+    var label = pr.roleKey ? roleLabelOf(pr.roleKey) : "";
+    return { id: nextId("pair"), a: pr.a, b: pr.b, roleKey: label ? (newKeyByLabel[label] || "") : "", kind: pr.kind, memo: pr.memo || "" };
+  });
+  ev.settings.eventName = "新しいイベント";
+  comm.events.push(ev);
+  historyPast.push(snapshotStateBeforeEventAdd(comm, ev));
+  historyFuture = [];
+  loadCommunity(comm.id, ev.id);
+  showToast("イベントを追加しました。メンバーは共通です");
+  el("eventName").focus();
+  el("eventName").select();
+});
+function snapshotStateBeforeEventAdd(comm, ev) {
+  var copy = JSON.parse(JSON.stringify({ communities: communities, currentId: currentId }));
+  copy.communities.forEach(function (c) {
+    if (c.id === comm.id) {
+      c.events = c.events.filter(function (e) { return e.id !== ev.id; });
+      c.currentEventId = c.events.length ? c.events[0].id : null;
+    }
+  });
+  return JSON.stringify(copy);
+}
+el("dupEventBtn").addEventListener("click", function () {
+  syncSettingsFromDom();
+  var comm = currentCommunity();
+  var before = snapshotState();
+  var copy = JSON.parse(JSON.stringify(currentEvent()));
+  copy.id = nextId("event");
+  copy.settings.eventName = (copy.settings.eventName || "イベント") + "（複製）";
+  copy.acts.forEach(function (act) { act.id = nextId("act"); });
+  copy.settings.breaks.forEach(function (b) { b.id = nextId("break"); });
+  (copy.exceptions || []).forEach(function (ex) { ex.id = nextId("ex"); });
+  (copy.pairs || []).forEach(function (pr) { pr.id = nextId("pair"); });
+  copy.patterns = [];
+  comm.events.push(copy);
+  historyPast.push(before);
+  historyFuture = [];
+  loadCommunity(comm.id, copy.id);
+  showToast("イベントを複製しました");
+});
+el("deleteEventBtn").addEventListener("click", function () {
+  var comm = currentCommunity();
+  if (comm.events.length <= 1) { showToast("最後のイベントは削除できません"); return; }
+  var ev = currentEvent();
+  var name = ev.settings.eventName || "無題のイベント";
+  askConfirm("本当に削除しますか？",
+    "イベント「" + name + "」の演目・役割・設定を削除します。メンバーは残ります。削除後は「元に戻す」で戻せます。",
+    "削除する", function () {
+      syncSettingsFromDom();
+      historyPast.push(snapshotState());
+      historyFuture = [];
+      comm.events = comm.events.filter(function (e) { return e.id !== ev.id; });
+      loadCommunity(comm.id, comm.events[0].id);
+      showToast("イベント「" + name + "」を削除しました");
+    });
+});
+
+/* 例外 */
+el("addExceptionBtn").addEventListener("click", function () {
+  var member = el("exMember").value;
+  var kind = el("exKind").value;
+  var time = el("exTime").value;
+  var memo = el("exMemo").value.trim();
+  if (!member) { showToast("先にメンバーを登録してください"); return; }
+  if (kind !== "memo" && !time) { showToast("到着／退出の時刻を入れてください"); el("exTime").focus(); return; }
+  exceptions.push({ id: nextId("ex"), member: member, kind: kind, time: time || "", memo: memo });
+  el("exMemo").value = "";
+  renderAll();
+  showToast("例外を追加しました");
+});
+
+/* 元に戻す / やり直す / 確認モーダル */
+el("undoBtn").addEventListener("click", undoHistory);
+el("redoBtn").addEventListener("click", redoHistory);
+document.addEventListener("keydown", function (e) {
+  var tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    if (e.shiftKey) redoHistory(); else undoHistory();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+    e.preventDefault();
+    redoHistory();
+  }
+  if (e.key === "Escape") closeConfirm();
+});
+el("confirmCancel").addEventListener("click", closeConfirm);
+el("confirmOverlay").addEventListener("click", function (e) {
+  if (e.target === el("confirmOverlay")) closeConfirm();
+});
+el("confirmOk").addEventListener("click", function () {
+  var cb = confirmCallback;
+  closeConfirm();
+  if (cb) cb();
+});
+
+/* データの書き出し・読み込み */
+el("exportBtn").addEventListener("click", function () {
+syncSettingsFromDom();
+var data = {
+app: "deban-timetable",
+version: 6,
+exportedAt: new Date().toISOString(),
+currentId: currentId,
+communities: communities
+};
+var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json"});
+var exportFilename = eventBaseName() + "_データ.json";
+downloadBlob(blob, exportFilename);
+showToast(exportFilename + " をダウンロードしました。保存先はダウンロードフォルダです。次回は「データを読み込む」で戻せます");
+});
+
+el("importBtn").addEventListener("click", function () { el("importFile").click();});
+el("importFile").addEventListener("change", function (e) {
+var file = e.target.files && e.target.files[0];
+e.target.value = "";
+if (!file) return;
+var reader = new FileReader();
+reader.onload = function () {
+try {
+var data = JSON.parse(String(reader.result));
+if (!data ||!Array.isArray(data.communities) ||!data.communities.length) {
+throw new Error("invalid");
+}
+var currentIndex = 0;
+data.communities.forEach(function (c, i) { if (c && c.id === data.currentId) currentIndex = i; });
+communities = data.communities.map(normalizeCommunity);
+var target = communities[currentIndex] || communities[0];
+loadCommunity(target.id);
+showToast("データを読み込みました（" + communities.length + "コミュニティ）");
+} catch (err) {
+showToast("読み込めませんでした。このツールで書き出したJSONを選んでください");
+}
+};
+reader.readAsText(file);
+});
+
+function normalizeEvent(raw, customGenreList) {
+  var allowedGenres = GENRES.concat(customGenreList || []);
+  var ev = makeEvent();
+  if (!raw) return ev;
+  /* 読み込んだファイルのIDは信用せず、すべて作り直す */
+  var roleKeyMap = {};
+  if (Array.isArray(raw.roles) && raw.roles.length) {
+    ev.roles = raw.roles.map(function (r) {
+      var key = nextId("role");
+      if (r.key) roleKeyMap[r.key] = key;
+      return { key: key, label: String(r.label || "役割"), count: clampRoleCount(r.count) };
+    });
+  }
+  var st = raw.settings || {};
+  ev.settings = {
+    eventName: String(st.eventName || ""), eventDate: String(st.eventDate || ""), venue: String(st.venue || ""),
+    doorsTime: String(st.doorsTime || ""), startTime: String(st.startTime || "17:00"), endTime: String(st.endTime || ""),
+    turnover: typeof st.turnover === "number" ? st.turnover : 3,
+    gap: typeof st.gap === "number" ? st.gap : 10,
+    breaks: Array.isArray(st.breaks) ? st.breaks.map(function (b) {
+      return { id: nextId("break"), after: Math.max(1, b.after || 1), minutes: Math.max(0, b.minutes || 0), label: String(b.label || "休憩") };
+    }) : [],
+    supplement: String(st.supplement || "")
+  };
+  ev.exceptions = Array.isArray(raw.exceptions) ? raw.exceptions.map(function (ex) {
+    var kind = ["late", "early", "memo"].indexOf(ex.kind) !== -1 ? ex.kind : "memo";
+    return { id: nextId("ex"), member: String(ex.member || ""), kind: kind, time: String(ex.time || ""), memo: String(ex.memo || "") };
+  }).filter(function (ex) { return ex.member; }) : [];
+  ev.aptitudes = {};
+  if (raw.aptitudes && typeof raw.aptitudes === "object") {
+    Object.keys(raw.aptitudes).forEach(function (oldKey) {
+      if (!roleKeyMap[oldKey]) return;
+      var map = {};
+      var srcMap = raw.aptitudes[oldKey] || {};
+      Object.keys(srcMap).forEach(function (member) {
+        if (["best", "ok", "ng"].indexOf(srcMap[member]) !== -1) map[String(member)] = srcMap[member];
+      });
+      if (Object.keys(map).length) ev.aptitudes[roleKeyMap[oldKey]] = map;
+    });
+  }
+  ev.pairs = Array.isArray(raw.pairs) ? raw.pairs.map(function (pr) {
+    return {
+      id: nextId("pair"), a: String(pr.a || ""), b: String(pr.b || ""),
+      roleKey: pr.roleKey && roleKeyMap[pr.roleKey] ? roleKeyMap[pr.roleKey] : "",
+      kind: pr.kind === "avoid" ? "avoid" : "together", memo: String(pr.memo || "")
+    };
+  }).filter(function (pr) { return pr.a && pr.b && pr.a !== pr.b; }) : [];
+  var actIdMap = {};
+  ev.acts = Array.isArray(raw.acts) ? raw.acts.map(function (a) {
+    var crew = {};
+    ev.roles.forEach(function (r) { crew[r.key] = emptyCrewSlots(r); });
+    if (a.crew) {
+      Object.keys(a.crew).forEach(function (oldKey) {
+        var newKey = roleKeyMap[oldKey];
+        if (!newKey) return;
+        var role = null;
+        ev.roles.forEach(function (r) { if (r.key === newKey) role = r; });
+        var raw = a.crew[oldKey];
+        var names = (Array.isArray(raw) ? raw : [raw])
+          .map(function (x) { return String(x || ""); })
+          .filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
+        /* 担当者が人数より多い旧データは、人数の方を広げて落とさない */
+        if (role && names.length > roleCount(role)) role.count = clampRoleCount(names.length);
+        crew[newKey] = emptyCrewSlots(role || { count: 1 });
+        names.slice(0, crew[newKey].length).forEach(function (name, i) { crew[newKey][i] = name; });
+      });
+    }
+    var newId = nextId("act");
+    if (a.id) actIdMap[a.id] = newId;
+    var pref = ["", "first", "last", "early", "late", "fixed"].indexOf(a.positionPref) !== -1 ? a.positionPref : "";
+    return {
+      id: newId,
+      title: String(a.title || ""),
+      minutes: Math.max(1, a.minutes || 5),
+      performers: Array.isArray(a.performers) ? a.performers.map(String) : [],
+      crew: crew,
+      note: String(a.note || ""),
+      genres: Array.isArray(a.genres) ? a.genres.map(String).filter(function (g, i, arr) { return allowedGenres.indexOf(g) !== -1 && arr.indexOf(g) === i; }) : [],
+      genreOther: String(a.genreOther || ""),
+      teamComment: String(a.teamComment || ""),
+      positionPref: pref,
+      fixedPos: Math.max(0, a.fixedPos || 0),
+      afterGap: Math.max(0, a.afterGap || 0),
+      afterGapLabel: String(a.afterGapLabel || "")
+    };
+  }) : [];
+  ev.patterns = Array.isArray(raw.patterns) ? raw.patterns.map(function (pt) {
+    if (!pt || !Array.isArray(pt.orderIds)) return null;
+    var orderIds = pt.orderIds.map(function (id) { return actIdMap[id]; }).filter(Boolean);
+    if (orderIds.length !== ev.acts.length) return null;
+    return { orderIds: orderIds, violations: Math.max(0, pt.violations || 0), missing: Math.max(0, pt.missing || 0), notes: Math.max(0, pt.notes || 0) };
+  }).filter(Boolean) : [];
+  return ev;
+}
+function normalizeCommunity(raw) {
+  var comm = makeCommunity(String(raw.name || "コミュニティ"));
+  comm.members = Array.isArray(raw.members) ? raw.members.filter(function (m) { return typeof m === "string" && m; }) : [];
+  /* 追加ジャンルを復元する。演目側にだけ残っている名前も拾って落とさない */
+  var genreSet = [];
+  function collectGenre(g) {
+    g = normalizeGenreName(g);
+    if (g && GENRES.indexOf(g) === -1 && genreSet.indexOf(g) === -1) genreSet.push(g);
+  }
+  if (Array.isArray(raw.customGenres)) raw.customGenres.forEach(collectGenre);
+  var rawEventList = Array.isArray(raw.events) ? raw.events : [{ acts: raw.acts }];
+  rawEventList.forEach(function (e) {
+    if (e && Array.isArray(e.acts)) {
+      e.acts.forEach(function (a) {
+        if (a && Array.isArray(a.genres)) a.genres.forEach(collectGenre);
+      });
+    }
+  });
+  comm.customGenres = genreSet;
+  if (Array.isArray(raw.events) && raw.events.length) {
+    var currentIndex = 0;
+    raw.events.forEach(function (e, i) { if (e && e.id === raw.currentEventId) currentIndex = i; });
+    comm.events = raw.events.map(function (e) { return normalizeEvent(e, genreSet); });
+    comm.currentEventId = comm.events[currentIndex].id;
+  } else {
+    /* 旧バージョン（v2）: コミュニティ直下の演目・設定を1イベントに変換 */
+    var ev = normalizeEvent({ roles: raw.roles, settings: raw.settings, acts: raw.acts }, genreSet);
+    comm.events = [ev];
+    comm.currentEventId = ev.id;
+  }
+  return comm;
+}
+
+/* メンバー・役割 */
+el("memberForm").addEventListener("submit", function (e) {
+e.preventDefault();
+var input = el("memberInput");
+var added = addMembers([input.value]);
+if (added) { input.value = ""; renderAll(); showToast("メンバーを追加しました");}
+else if (input.value.trim()) { showToast("その名前は登録済みです");}
+});
+
+el("bulkBtn").addEventListener("click", function () {
+var input = el("bulkInput");
+var added = addMembers(input.value.split(/[\n,、]/));
+if (added) { input.value = ""; renderAll(); showToast(added + "人を追加しました");}
+else { showToast("追加できる名前がありませんでした");}
+});
+
+memberChipsEl.addEventListener("click", function (e) {
+var btn = e.target.closest("[data-remove-member]");
+if (!btn) return;
+var name = btn.getAttribute("data-remove-member");
+members = members.filter(function (m) { return m!== name;});
+exceptions = exceptions.filter(function (ex) { return ex.member !== name; });
+Object.keys(aptitudes).forEach(function (k) { delete aptitudes[k][name]; });
+pairs = pairs.filter(function (pr) { return pr.a !== name && pr.b !== name; });
+acts.forEach(function (act) {
+act.performers = act.performers.filter(function (p) { return p!== name;});
+roles.forEach(function (r) {
+  var slots = crewSlots(act, r);
+  slots.forEach(function (v, i) { if (v === name) slots[i] = ""; });
+});
+});
+renderAll();
+showToast(name + " さんを削除しました");
+});
+
+el("roleForm").addEventListener("submit", function (e) {
+e.preventDefault();
+var input = el("roleInput");
+var label = input.value.trim();
+if (!label) return;
+if (roles.some(function (r) { return r.label === label;})) {
+showToast("その役割はすでにあります");
+return;
+}
+var count = clampRoleCount(el("roleCountSelect").value);
+var role = { key: nextId("role"), label: label, count: count};
+roles.push(role);
+acts.forEach(function (act) { act.crew[role.key] = emptyCrewSlots(role);});
+input.value = "";
+el("roleCountSelect").value = "1";
+renderAll();
+showToast("役割「" + label + "」（" + count + "人）を追加しました");
+});
+
+roleChipsEl.addEventListener("click", function (e) {
+var btn = e.target.closest("[data-remove-role]");
+if (!btn) return;
+var key = btn.getAttribute("data-remove-role");
+var removed = null;
+roles = roles.filter(function (r) {
+if (r.key === key) { removed = r; return false;}
+return true;
+});
+acts.forEach(function (act) { delete act.crew[key];});
+delete aptitudes[key];
+pairs.forEach(function (pr) { if (pr.roleKey === key) pr.roleKey = ""; });
+renderAll();
+showToast("役割「" + (removed? removed.label: "") + "」を削除しました");
+});
+
+roleChipsEl.addEventListener("change", function (e) {
+var sel = e.target.closest("[data-role-count]");
+if (!sel) return;
+var role = roleByKey(sel.getAttribute("data-role-count"));
+if (!role) return;
+var newCount = clampRoleCount(sel.value);
+if (newCount === roleCount(role)) return;
+var applyCount = function () {
+  role.count = newCount;
+  acts.forEach(function (act) { crewSlots(act, role); });
+  renderAll();
+  showToast("「" + role.label + "」を" + newCount + "人にしました" +
+    (newCount > 1 ? "。各演目で" + newCount + "人選べます" : ""));
+};
+var filledBeyond = acts.some(function (act) {
+  return crewSlots(act, role).slice(newCount).some(function (v) { return !!v; });
+});
+if (filledBeyond) {
+  renderRoles();
+  askConfirm("人数を減らしますか？",
+    "「" + role.label + "」を" + roleCount(role) + "人から" + newCount + "人に減らすと、" +
+    (newCount + 1) + "人目以降の枠に入っている担当が外れます。「元に戻す」で戻せます。",
+    "減らす", applyCount);
+} else {
+  applyCount();
+}
+});
+
+/* 休憩 */
+el("addBreakBtn").addEventListener("click", function () {
+var after = Math.max(1, Math.min(acts.length || 1, Math.ceil((acts.length || 2) / 2)));
+breaks.push({ id: nextId("break"), after: after, minutes: 10, label: "休憩"});
+renderAll();
+});
+
+breakListEl.addEventListener("input", function (e) {
+var afterId = e.target.getAttribute("data-break-after");
+var labelId = e.target.getAttribute("data-break-label");
+var minutesId = e.target.getAttribute("data-break-minutes");
+breaks.forEach(function (b) {
+if (b.id === afterId) b.after = Math.max(1, parseInt(e.target.value, 10) || 1);
+if (b.id === labelId) b.label = e.target.value;
+if (b.id === minutesId) b.minutes = Math.max(0, parseInt(e.target.value, 10) || 0);
+});
+renderResult();
+});
+breakListEl.addEventListener("click", function (e) {
+var btn = e.target.closest("[data-break-del]");
+if (!btn) return;
+breaks = breaks.filter(function (b) { return b.id!== btn.getAttribute("data-break-del");});
+renderAll();
+showToast("休憩を削除しました");
+});
+
+/* 目次（スマホでは開閉式） */
+el("tocToggle").addEventListener("click", function () {
+  var nav = el("tocNav");
+  var open = nav.classList.toggle("open");
+  el("tocToggle").setAttribute("aria-expanded", open ? "true" : "false");
+});
+el("tocLinks").addEventListener("click", function (e) {
+  if (!e.target.closest("a")) return;
+  el("tocNav").classList.remove("open");
+  el("tocToggle").setAttribute("aria-expanded", "false");
+});
+
+/* ジャンルの追加・削除 */
+function addGenreFromActInput(input) {
+  var act = findAct(input.getAttribute("data-act"));
+  var name = normalizeGenreName(input.value);
+  if (!name) { showToast("ジャンル名を入力してください"); input.focus(); return; }
+  var result = addCustomGenre(name, act);
+  renderAll();
+  showToast(result === "added"
+    ? "ジャンル「" + name + "」を追加して、この演目に付けました。他の演目でも選べます"
+    : "ジャンル「" + name + "」はすでにあるので、この演目に付けました");
+  var next = actListEl.querySelector('.genre-add-input[data-act="' + act.id + '"]');
+  if (next) next.focus({ preventScroll: true });
+}
+el("genreForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var input = el("customGenreInput");
+  var name = normalizeGenreName(input.value);
+  if (!name) { showToast("ジャンル名を入力してください"); input.focus(); return; }
+  var result = addCustomGenre(name, null);
+  if (result === "exists") { showToast("ジャンル「" + name + "」はすでにあります"); return; }
+  input.value = "";
+  renderAll();
+  showToast("ジャンル「" + name + "」を追加しました。各演目で選べます");
+  el("customGenreInput").focus({ preventScroll: true });
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && e.target.classList && e.target.classList.contains("genre-add-input")) {
+    e.preventDefault();
+    addGenreFromActInput(e.target);
+  }
+});
+
+/* 演目 */
+el("addActBtn").addEventListener("click", function () {
+acts.push(makeAct("", 5, [], null, roles, ""));
+renderAll();
+var titles = actListEl.querySelectorAll(".act-title");
+var last = titles[titles.length - 1];
+if (last) { last.focus(); last.scrollIntoView({ behavior: "smooth", block: "center"});}
+});
+
+document.body.addEventListener("click", function (e) {
+var move = e.target.closest("[data-move]");
+if (move) {
+var parts = move.getAttribute("data-move").split(":");
+moveAct(parts[0], parseInt(parts[1], 10));
+return;
+}
+var perf = e.target.closest("[data-perf]");
+if (perf) {
+var act = findAct(perf.getAttribute("data-act"));
+var name = perf.getAttribute("data-perf");
+if (act) {
+var i = act.performers.indexOf(name);
+if (i === -1) act.performers.push(name); else act.performers.splice(i, 1);
+renderActs();
+renderMembers();
+renderResult();
+renderCommunities();
+renderEvents();
+commitHistory();
+}
+return;
+}
+var addGenreBtn = e.target.closest("[data-add-genre]");
+if (addGenreBtn) {
+var genreInput = actListEl.querySelector('.genre-add-input[data-act="' + addGenreBtn.getAttribute("data-add-genre") + '"]');
+if (genreInput) addGenreFromActInput(genreInput);
+return;
+}
+var removeGenreBtn = e.target.closest("[data-remove-genre]");
+if (removeGenreBtn) {
+var removeName = removeGenreBtn.getAttribute("data-remove-genre");
+var commForGenre = currentCommunity();
+var usedCount = 0;
+if (commForGenre) {
+  commForGenre.events.forEach(function (ev) {
+    (ev.acts || []).forEach(function (a) {
+      if (Array.isArray(a.genres) && a.genres.indexOf(removeName) !== -1) usedCount += 1;
+    });
+  });
+}
+if (usedCount) {
+  askConfirm("ジャンルを削除しますか？",
+    "ジャンル「" + removeName + "」は" + usedCount + "演目に付いています。削除すると、その演目からも外れます。「元に戻す」で戻せます。",
+    "削除する", function () { removeCustomGenre(removeName); });
+} else {
+  removeCustomGenre(removeName);
+}
+return;
+}
+var genre = e.target.closest("[data-genre]");
+if (genre) {
+var gAct = findAct(genre.getAttribute("data-act"));
+var gName = genre.getAttribute("data-genre");
+if (gAct) {
+if (!Array.isArray(gAct.genres)) gAct.genres = [];
+var gi = gAct.genres.indexOf(gName);
+if (gi === -1) gAct.genres.push(gName); else gAct.genres.splice(gi, 1);
+renderActs();
+renderResult();
+commitHistory();
+}
+return;
+}
+var dup = e.target.closest("[data-dup]");
+if (dup) {
+var src = findAct(dup.getAttribute("data-dup"));
+if (src) {
+var copy = makeAct(src.title, src.minutes, src.performers, null, roles, src.note);
+roles.forEach(function (r) { copy.crew[r.key] = crewSlots(src, r).slice();});
+copy.genres = (src.genres || []).slice();
+copy.genreOther = src.genreOther || "";
+copy.teamComment = src.teamComment || "";
+copy.afterGap = src.afterGap || 0;
+copy.afterGapLabel = src.afterGapLabel || "";
+/* 固定位置は複製先でぶつかるので引き継がない */
+acts.splice(acts.indexOf(src) + 1, 0, copy);
+renderAll();
+showToast("演目を複製しました");
+}
+return;
+}
+var del = e.target.closest("[data-del]");
+if (del) {
+var target = findAct(del.getAttribute("data-del"));
+var title = target ? (target.title || "（無題）") : "";
+askConfirm("本当に削除しますか？",
+  "演目「" + title + "」を削除します。削除後は「元に戻す」で戻せます。",
+  "削除する", function () {
+    acts = acts.filter(function (a) { return a.id !== del.getAttribute("data-del"); });
+    renderAll();
+    showToast("「" + title + "」を削除しました");
+  });
+return;
+}
+var patternBtn = e.target.closest("[data-pattern]");
+if (patternBtn) {
+  var pt = patterns[parseInt(patternBtn.getAttribute("data-pattern"), 10)];
+  if (pt) {
+    var byId = {};
+    acts.forEach(function (a) { byId[a.id] = a; });
+    if (pt.orderIds.every(function (id) { return byId[id]; })) {
+      acts = pt.orderIds.map(function (id) { return byId[id]; });
+      renderAll();
+      showToast("パターン" + "ABCDE"[parseInt(patternBtn.getAttribute("data-pattern"), 10)] + "の順番にしました");
+    }
+  }
+  return;
+}
+var pairDel = e.target.closest("[data-pair-del]");
+if (pairDel) {
+  pairs = pairs.filter(function (pr) { return pr.id !== pairDel.getAttribute("data-pair-del"); });
+  renderAll();
+  showToast("ペア希望を削除しました");
+  return;
+}
+var exDel = e.target.closest("[data-exception-del]");
+if (exDel) {
+  exceptions = exceptions.filter(function (ex) { return ex.id !== exDel.getAttribute("data-exception-del"); });
+  renderAll();
+  showToast("例外を削除しました");
+  return;
+}
+});
+
+document.body.addEventListener("input", function (e) {
+if (e.target.classList.contains("act-title")) {
+var act = findAct(e.target.getAttribute("data-act"));
+if (act) { act.title = e.target.value; renderResult();}
+}
+if (e.target.classList.contains("act-min")) {
+var act2 = findAct(e.target.getAttribute("data-act"));
+if (act2) { act2.minutes = Math.max(1, parseInt(e.target.value, 10) || 1); renderResult();}
+}
+if (e.target.classList.contains("act-note")) {
+var act3 = findAct(e.target.getAttribute("data-act"));
+if (act3) { act3.note = e.target.value; renderResult();}
+}
+if (e.target.classList.contains("genre-other")) {
+var gAct2 = findAct(e.target.getAttribute("data-act"));
+if (gAct2) { gAct2.genreOther = e.target.value; renderResult();}
+}
+if (e.target.classList.contains("team-comment")) {
+var act4 = findAct(e.target.getAttribute("data-act"));
+if (act4) { act4.teamComment = e.target.value; renderResult();}
+}
+if (e.target.hasAttribute("data-fixed-pos")) {
+var act5 = findAct(e.target.getAttribute("data-act"));
+if (act5) { act5.fixedPos = Math.max(0, parseInt(e.target.value, 10) || 0); if (act5.fixedPos && !act5.positionPref) act5.positionPref = "fixed"; renderResult();}
+}
+if (e.target.hasAttribute("data-after-gap")) {
+var act6 = findAct(e.target.getAttribute("data-act"));
+if (act6) { act6.afterGap = Math.max(0, parseInt(e.target.value, 10) || 0); renderResult();}
+}
+if (e.target.hasAttribute("data-after-gap-label")) {
+var act7 = findAct(e.target.getAttribute("data-act"));
+if (act7) { act7.afterGapLabel = e.target.value; renderResult();}
+}
+});
+document.body.addEventListener("change", function (e) {
+if (e.target.matches("select[data-role]")) {
+var act = findAct(e.target.getAttribute("data-act"));
+var role = roleByKey(e.target.getAttribute("data-role"));
+if (act && role) {
+  var slots = crewSlots(act, role);
+  var slotIdx = parseInt(e.target.getAttribute("data-slot"), 10) || 0;
+  var moved = false;
+  if (e.target.value) {
+    slots.forEach(function (v, i) {
+      if (i !== slotIdx && v === e.target.value) { slots[i] = ""; moved = true; }
+    });
+  }
+  slots[slotIdx] = e.target.value;
+  renderActs();
+  renderMembers();
+  renderResult();
+  commitHistory();
+  if (e.target.value && aptLevel(role.key, e.target.value) === "ng") {
+    showToast(e.target.value + "さんは「やめといた方がいい」設定です");
+  } else if (moved) {
+    showToast(e.target.value + "さんは同じ役割の別の枠に入っていたので、こちらへ移しました");
+  }
+}
+}
+if (e.target.hasAttribute("data-position-pref")) {
+var act8 = findAct(e.target.getAttribute("data-act"));
+if (act8) { act8.positionPref = e.target.value; renderResult(); commitHistory();}
+}
+});
+
+["eventName", "eventDate", "venue", "doorsTime", "startTime", "endTime", "turnover", "gapNeeded"].forEach(function (id) {
+el(id).addEventListener("input", function () { syncSettingsFromDom(); renderEvents(); renderResult(); });
+el(id).addEventListener("change", renderResult);
+});
+el("supplement").addEventListener("input", renderResult);
+
+el("aptRoleSelect").addEventListener("change", renderAptitudes);
+el("aptChips").addEventListener("click", function (e) {
+  var chip = e.target.closest("[data-apt-member]");
+  if (!chip) return;
+  var roleKey = el("aptRoleSelect").value;
+  if (!roleKey) return;
+  var member = chip.getAttribute("data-apt-member");
+  var order = ["", "best", "ok", "ng"];
+  var next = order[(order.indexOf(aptLevel(roleKey, member)) + 1) % order.length];
+  if (!aptitudes[roleKey]) aptitudes[roleKey] = {};
+  if (next) aptitudes[roleKey][member] = next; else delete aptitudes[roleKey][member];
+  renderAptitudes();
+  renderActs();
+  renderResult();
+  commitHistory();
+  showToast(member + "さん：" + roleLabelOf(roleKey) + "は「" + aptLabel(next) + "」にしました");
+});
+el("addPairBtn").addEventListener("click", function () {
+  var a = el("pairA").value, b = el("pairB").value;
+  if (!a || !b) { showToast("先にメンバーを登録してください"); return; }
+  if (a === b) { showToast("違う2人を選んでください"); return; }
+  var roleKey = el("pairRole").value;
+  var kind = el("pairKind").value;
+  var dup = pairs.some(function (pr) {
+    return pr.kind === kind && pr.roleKey === roleKey &&
+      ((pr.a === a && pr.b === b) || (pr.a === b && pr.b === a));
+  });
+  if (dup) { showToast("そのペア希望は登録済みです"); return; }
+  pairs.push({ id: nextId("pair"), a: a, b: b, roleKey: roleKey, kind: kind, memo: el("pairMemo").value.trim() });
+  el("pairMemo").value = "";
+  renderAll();
+  showToast("ペア希望を追加しました");
+});
+el("autoAssignBtn").addEventListener("click", function () { autoAssignCrew(false); });
+el("reassignBtn").addEventListener("click", function () {
+  askConfirm("全担当を組み直しますか？",
+    "今の裏方担当をすべて外して、適性・ペア希望をもとに割り当て直します。「元に戻す」で戻せます。",
+    "組み直す", function () { autoAssignCrew(true); });
+});
+
+el("autoBtn").addEventListener("click", autoOrder);
+
+el("loadSampleBtn").addEventListener("click", function () {
+askConfirm("サンプルに戻しますか？",
+  "今の入力内容はサンプルデータに置き換わります。「元に戻す」で戻せます。",
+  "サンプルに戻す", function () {
+    historyPast.push(snapshotState());
+    historyFuture = [];
+    sampleData();
+    loadCommunity(currentId);
+    showToast("サンプルデータを読み込みました");
+  });
+});
+
+el("clearBtn").addEventListener("click", function () {
+askConfirm("本当に空にしますか？",
+  "このコミュニティのメンバーと、今のイベントの演目・休憩・例外を空にします。「元に戻す」で戻せます。",
+  "空にする", function () {
+    members = [];
+    acts = [];
+    breaks = [];
+    exceptions = [];
+    aptitudes = {};
+    pairs = [];
+    patterns = [];
+    el("eventName").value = "";
+    el("supplement").value = "";
+    renderAll();
+    showToast("このコミュニティを空にしました");
+  });
+});
+
+/* 出力・共有 */
+el("copyBtn").addEventListener("click", function () {
+if (!acts.length) { showToast("コピーする演目がありません"); return;}
+copyText(timetableText(evaluate(acts)), "タイムテーブルをコピーしました");
+});
+
+el("shareBtn").addEventListener("click", function () {
+if (!acts.length) { showToast("共有する演目がありません"); return;}
+var text = timetableText(evaluate(acts));
+if (navigator.share) {
+navigator.share({ title: settings().name || "タイムテーブル", text: text}).catch(function () { /* キャンセル時は何もしない */});
+} else {
+copyText(text, "共有に対応していないため、テキストをコピーしました");
+}
+});
+
+el("lineBtn").addEventListener("click", function (e) {
+if (!acts.length) {
+e.preventDefault();
+showToast("共有する演目がありません");
+}
+});
+
+el("pdfBtn").addEventListener("click", function () {
+if (!acts.length) { showToast("PDFにする演目がありません"); return;}
+try {
+var result = evaluate(acts);
+var pages = drawMcBoardPages(result);
+var blob = canvasesToPdf(pages);
+var filename = eventBaseName() + "_MCボード.pdf";
+saveOutputFiles(
+  [{ blob: blob, filename: filename }],
+  "pdf",
+  [pages[0].toDataURL("image/jpeg", 0.85)]
+);
+} catch (err) {
+showToast("PDFを作れませんでした。改善点アンケートで教えてもらえると助かります");
+}
+});
+
+el("mcImageBtn").addEventListener("click", function () {
+if (!acts.length) { showToast("画像にする演目がありません"); return;}
+try {
+var result = evaluate(acts);
+var pages = drawMcBoardPages(result);
+var base = eventBaseName();
+var files = pages.map(function (canvas, i) {
+  return {
+    blob: canvasToBlobSync(canvas, "image/jpeg", 0.92),
+    filename: base + "_MCボード" + (pages.length > 1 ? (i + 1) : "") + ".jpg"
+  };
+});
+saveOutputFiles(files, "image", pages.map(function (canvas) { return canvas.toDataURL("image/jpeg", 0.85); }));
+} catch (err) {
+showToast("画像を作れませんでした。改善点アンケートで教えてもらえると助かります");
+}
+});
+
+el("posterFormat").addEventListener("change", updateOutputGuide);
+
+el("posterBtn").addEventListener("click", function () {
+if (!acts.length) { showToast("ポスターにする演目がありません"); return;}
+try {
+var result = evaluate(acts);
+var canvas = drawPoster(result, el("posterFormat").value);
+var filename = eventBaseName() + "_ポスター.png";
+saveOutputFiles(
+  [{ blob: canvasToBlobSync(canvas, "image/png"), filename: filename }],
+  "image",
+  [canvas.toDataURL("image/png")]
+);
+} catch (err) {
+showToast("画像を作れませんでした。改善点アンケートで教えてもらえると助かります");
+}
+});
+
+var AUTOSAVE_KEY = "benri-lab-dance-stage-timetable-v1";
+function autosave() { try { localStorage.setItem(AUTOSAVE_KEY, snapshotState()); } catch (e) {} }
+function restoreAutosave() {
+  try {
+    var raw = localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return false;
+    var data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.communities) || !data.communities.length) return false;
+    var idx = 0;
+    data.communities.forEach(function (c, i) { if (c && c.id === data.currentId) idx = i; });
+    communities = data.communities.map(normalizeCommunity);
+    loadCommunity((communities[idx] || communities[0]).id);
+    return true;
+  } catch (e) { return false; }
+}
+if (!restoreAutosave()) { sampleData(); loadCommunity(currentId); }
+setInterval(autosave, 2000);
+window.addEventListener("beforeunload", autosave);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") autosave(); });
+})();
+</script>
+</body>
+</html>
